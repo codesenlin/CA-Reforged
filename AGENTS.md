@@ -11,7 +11,10 @@
 常用入口：
 
 ```bash
-# Android 应用（仓库根）
+# 首次安装 Node 构建工具依赖
+cd tools && npm install && cd ..
+
+# Android 应用（仓库根）：自动编译 CA + CAAccel + CHelper + PEWS-Server
 ./gradlew :app:assembleDebug
 ./gradlew buildApks
 
@@ -22,4 +25,4 @@ cd ca && npm install && npm test && npm run build
 cd pewsserver && ./gradlew build dist
 ```
 
-仓库根的 `config/workspace.json` 统一描述 `ca`、`cadroid`、`caclib` 与 `pewsserver` 路径。
+仓库根的 `config/workspace.json` 统一描述 `ca`、`cadroid`、`caclib` 与 `pewsserver` 路径；根 Gradle 通过 `:buildCa`、`:caaccel`、`:chelper` 和 `includeBuild("pewsserver")` 直接构建全部组件。

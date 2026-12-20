@@ -35,19 +35,7 @@ fun localDependency(path: String, label: String): Boolean {
     return exists
 }
 
-val caAarProperty = findProperty("ca.aar")?.toString()
-val caAar = if (caAarProperty != null) {
-    file(caAarProperty)
-} else {
-    listOf(file("libs/CA.aar"), file("libs/ca.aar")).firstOrNull { it.exists() }
-}
-val caAarAvailable = caAar != null && caAar.exists()
-if (!caAarAvailable) {
-    logger.warn(
-        "[deps][警告] 未找到 CA AAR；跳过 CA 依赖。" +
-            "可用 -Pca.aar=<path> 指定，或把 AAR 放到 app/libs/CA.aar。"
-    )
-}
+  val caAar = rootProject.layout.projectDirectory.file("ca/build/outputs/aar/ca.aar").asFile
 
 val gdtRequested = (findProperty("ca.withGdt") ?: "true").toString() != "false"
 val gdtActionAar = file("libs/GDTActionSDK.min.1.9.8.aar")
@@ -58,27 +46,7 @@ if (gdtRequested && !gdtAvailable) {
     logger.lifecycle("[deps][提示] 已按 -Pca.withGdt=false 关闭优量汇")
 }
   val tdAvailable = localDependency("libs/SaaS_TalkingDataSDK_Android_V5.0.40.jar", "TalkingData SDK")
-  val caaccelAvailable = localDependency("libs/caaccel.jar", "CAAccel 加速库")
-  val pewsJarProperty = findProperty("ca.pews.jar")?.toString()
-  val pewsJar = if (pewsJarProperty != null) {
-      file(pewsJarProperty)
-  } else {
-      listOf(
-          file("libs/pewsserver-extended-thin.jar"),
-          rootProject.layout.projectDirectory
-              .file("pewsserver/PEWSServer/build/libs/pewsserver-extended-thin.jar").asFile
-      ).firstOrNull { it.exists() }
-  }
-  val pewsAvailable = pewsJar != null && pewsJar.exists()
-  if (!pewsAvailable) {
-      logger.lifecycle(
-          "[deps][提示] 本地依赖未找到，已跳过：PEWSServer" +
-              "（app/libs/pewsserver-extended-thin.jar 或 " +
-              "pewsserver/PEWSServer/build/libs/pewsserver-extended-thin.jar）"
-      )
-  }
-  val chelperAvailable = localDependency("libs/chelper-core.aar", "CHelper")
-val securityPasteAvailable = localDependency("libs/SecurityPasteView.aar", "ITGSA 安全粘贴控件")
+  val securityPasteAvailable = localDependency("libs/SecurityPasteView.aar", "ITGSA 安全粘贴控件")
 
 // 版本号以 app/version.json 为唯一来源；README 的动态徽标也读这个文件。
 val appVersion = JsonSlurper().parse(file("version.json")) as Map<*, *>
@@ -131,8 +99,8 @@ android {
         // 优量汇广告 SDK 是否已装配（本地有 GDTActionSDK aar 时为 true），见文件开头的说明
         buildConfigField("boolean", "GDT_ENABLED", gdtAvailable.toString())
         buildConfigField("boolean", "TD_ENABLED", tdAvailable.toString())
-        buildConfigField("boolean", "PEWS_ENABLED", pewsAvailable.toString())
-        buildConfigField("boolean", "CHELPER_ENABLED", chelperAvailable.toString())
+        buildConfigField("boolean", "PEWS_ENABLED", "true")
+        buildConfigField("boolean", "CHELPER_ENABLED", "true")
     }
     buildTypes {
         getByName("debug") {
@@ -169,17 +137,8 @@ android {
                 java.directories.add("src/stub/gdt")
                 kotlin.directories.add("src/stub/gdt")
             }
-            if (pewsAvailable) {
-                java.directories.add("src/pews")
-                kotlin.directories.add("src/pews")
-            } else {
-                java.directories.add("src/stub/pews")
-                kotlin.directories.add("src/stub/pews")
-            }
-            if (!chelperAvailable) {
-                java.directories.add("src/stub/chelper")
-                kotlin.directories.add("src/stub/chelper")
-            }
+              java.directories.add("src/pews")
+              kotlin.directories.add("src/pews")
             kotlin.directories.add(layout.buildDirectory.dir("generated/source/secret").get().asFile.path)
         }
     }
@@ -222,10 +181,12 @@ dependencies {
     implementation(libs.rhino.xml)
     implementation(libs.zip4j)
 
-    // ===== 2. CA AAR（可选；缺失只警告） =====
-    if (caAarAvailable) {
-        implementation(files(caAar))
-    }
+      // ===== 2. 仓库内直接构建的模块 =====
+      implementation(files(caAar))
+      implementation(project(":caaccel"))
+      implementation(project(":chelper"))
+      implementation("com.xero.mcpews:PEWSServer:1.0.0")
+      implementation(libs.gson)
 
     // ===== 3. 其他本地依赖（可选；缺失输出提示） =====
     if (tdAvailable) {
@@ -236,16 +197,6 @@ dependencies {
         implementation(files("libs/GDTActionSDK.min.1.9.8.aar"))
         implementation(libs.gdt.union)
     }
-    if (caaccelAvailable) {
-        implementation(files("libs/caaccel.jar"))
-    }
-      if (pewsAvailable) {
-          implementation(files(pewsJar!!))
-          implementation(libs.gson)
-      }
-    if (chelperAvailable) {
-        implementation(files("libs/chelper-core.aar"))
-    }
     if (securityPasteAvailable) {
         implementation(files("libs/SecurityPasteView.aar"))
     }
@@ -254,6 +205,7 @@ dependencies {
 // 密钥/账号配置：三份候选文件（本机/默认/模板）逐条合并，逻辑在下方
 tasks.named("preBuild") {
     dependsOn("generateSecret")
+      dependsOn(rootProject.tasks.named("buildCa"))
 }
 
 // ===== Secret 配置合并 =====

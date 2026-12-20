@@ -241,7 +241,7 @@ export function runProcess(command, args, options = {}) {
  */
 export function runShellBuildDebug(options) {
 	const { caDir, env, logFile, echo = true } = options;
-	const result = runProcess(process.execPath, ["./tools/main.mjs", "shellBuildDebug"], {
+	const result = runProcess(process.execPath, ["../tools/main.mjs", "shellBuildDebug"], {
 		cwd: caDir,
 		env,
 	});

@@ -118,17 +118,22 @@ async function compileAarClasses(context, withDex) {
 	return classes;
 }
 
-function ensureLazyJars() {
-	const missing = [];
-	for (const name of LAZY_CHUNKS) {
-		// JS-only 块没有 jar 产物，不参与缺失检查。
-		if (JS_ONLY_CHUNKS.has(name)) continue;
-		const jar = path.resolve("./build/split", name, name + ".jar");
-		if (!fs.existsSync(jar) || fs.statSync(jar).size === 0) missing.push(name);
-	}
-	if (!missing.length) return;
-	console.log("lazy jar 缺失，先构建: " + missing.join(", "));
-	const res = spawnSync(process.execPath, ["./scripts/build-lazy-all.mjs"], {
+  function ensureLazyJars() {
+  	const missing = [];
+  	for (const name of LAZY_CHUNKS) {
+  		const js = path.resolve("./build/split", name, name + ".js");
+  		if (!fs.existsSync(js) || fs.statSync(js).size === 0) {
+  			missing.push(name);
+  			continue;
+  		}
+  		// JS-only 块没有 jar 产物，不参与 jar 缺失检查。
+  		if (JS_ONLY_CHUNKS.has(name)) continue;
+  		const jar = path.resolve("./build/split", name, name + ".jar");
+  		if (!fs.existsSync(jar) || fs.statSync(jar).size === 0) missing.push(name);
+  	}
+  	if (!missing.length) return;
+  	console.log("lazy 资产缺失，先构建: " + missing.join(", "));
+  	const res = spawnSync(process.execPath, ["./scripts/build-lazy-all.mjs"], {
 		cwd: process.cwd(),
 		stdio: "inherit",
 		env: process.env,
@@ -137,18 +142,18 @@ function ensureLazyJars() {
 	if (res.status !== 0) throw new Error("build-lazy-all 失败，exit " + res.status);
 }
 
-async function writeAar(context, withDex) {
-	const shellPath = context.shellConfig.shellPath;
-	const assetsRoot = path.resolve(shellPath, "./app/src/main/assets");
-	const required = ["script.cjs", "script-stdlib.js", "script.manifest.json"];
+  async function writeAar(context, withDex) {
+  	const shellPath = context.shellConfig.shellPath;
+  	const assetsRoot = path.resolve(shellPath, "./app/src/main/assets");
+  	// 干净仓库里 split/ 还没有产物：先构建全部 lazy chunk（同时同步到 app assets）。
+  	ensureLazyJars();
+  	const required = ["script.cjs", "script-stdlib.js", "script.manifest.json"];
 	for (const name of required) {
 		if (!fs.existsSync(path.join(assetsRoot, name))) {
 			throw new Error("缺少 CA 资产: " + path.join(assetsRoot, name));
 		}
 	}
-	if (withDex) ensureLazyJars();
-
-	// 只把 CA 运行期资产放进 Android module，不把 cadroid 图标/配置带进 AAR。
+  	// 只把 CA 运行期资产放进 Android module，不把 cadroid 图标/配置带进 AAR。
 	fs.rmSync(AAR_ASSETS_DIR, { recursive: true, force: true });
 	fs.mkdirSync(path.join(AAR_ASSETS_DIR, "split"), { recursive: true });
 	for (const name of required) fs.copyFileSync(path.join(assetsRoot, name), path.join(AAR_ASSETS_DIR, name));

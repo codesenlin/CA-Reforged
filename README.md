@@ -60,8 +60,22 @@ CA 的 Node 构建工具（原 cabuildtools）位于仓库根的 `tools/`，旧�
 ./gradlew buildApks  # 从 AAB 生成 build/dist/命令助手.apks
 ```
 
-CA AAR 可选放到 `app/libs/ca.aar`，或在构建时用 `-Pca.aar=<path>` 指定。
-PEWS-Server 的 thin jar 默认从 `pewsserver/PEWSServer/build/libs/pewsserver-extended-thin.jar` 发现，也可用 `-Pca.pews.jar=<path>` 覆盖。
+根 Gradle 工程内部直接构建全部组件，不再需要手工拷贝 AAR/jar：
+
+```text
+:buildCa      构建 CA Kotlin/JS 产物、lazy chunks、脚本资产与 CA AAR
+:caaccel      编译 CA 加速库
+:chelper      编译 CHelper Android Library
+pewsserver    复合构建直接编译 PEWSServer（app 依赖 com.xero.mcpews:PEWSServer:1.0.0）
+```
+
+首次使用先安装根 `tools/` 的 Node 依赖：
+
+```bash
+cd tools && npm install
+```
+
+之后在仓库根执行 `./gradlew :app:assembleDebug` 即可，`preBuild` 会自动触发 `:buildCa`。
 
 ### PEWSServer
 

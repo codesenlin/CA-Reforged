@@ -31,8 +31,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { LAZY_CHUNKS, JS_ONLY_CHUNKS, syncLazyAssets } from "../tools/lib/lazyAssets.mjs";
-import shellconfig from "../tools/lib/shellconfig.mjs";
+import { LAZY_CHUNKS, JS_ONLY_CHUNKS, syncLazyAssets } from "../../tools/lib/lazyAssets.mjs";
+import shellconfig from "../../tools/lib/shellconfig.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LAZY_BUILDER = path.join(REPO_ROOT, "scripts/build-lazy-umd.mjs");

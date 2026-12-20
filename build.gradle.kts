@@ -1,4 +1,5 @@
 import org.gradle.api.tasks.Delete
+import org.gradle.api.tasks.Exec
 import org.gradle.api.tasks.JavaExec
 
 buildscript {
@@ -65,6 +66,17 @@ tasks.register<Delete>("clean") {
     group = "build"
     // Gradle 9 起 Project.buildDir 弃用，改用 layout.buildDirectory（Provider）
     delete(rootProject.layout.buildDirectory)
+}
+
+tasks.register<Exec>("buildCa") {
+    group = "build"
+    description = "构建 CA：Kotlin/JS、脚本资产与 CA AAR"
+    workingDir = rootProject.layout.projectDirectory.dir("ca").asFile
+    commandLine(
+        providers.gradleProperty("ca.node").orElse("node").get(),
+        "../tools/main.mjs",
+        "buildAar"
+    )
 }
 
 tasks.register<JavaExec>("buildApks") {

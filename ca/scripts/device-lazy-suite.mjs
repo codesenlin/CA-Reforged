@@ -24,8 +24,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { LAZY_CHUNKS } from "../tools/lib/lazyAssets.mjs";
-import shellconfig from "../tools/lib/shellconfig.mjs";
+import { LAZY_CHUNKS } from "../../tools/lib/lazyAssets.mjs";
+import shellconfig from "../../tools/lib/shellconfig.mjs";
 import {
 	adbMerged,
 	adbQuiet,
