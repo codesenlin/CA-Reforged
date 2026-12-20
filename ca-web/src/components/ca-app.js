@@ -12,13 +12,25 @@ class CaApp extends LitElement {
       color: var(--md-sys-color-on-background);
       padding: 16px;
     }
-    h1 { color: var(--md-sys-color-primary); }
+      h1 { color: var(--md-sys-color-primary); }
+      .official-entry {
+        display: inline-block;
+        margin: 8px 0 16px;
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: var(--md-sys-color-primary);
+        color: var(--md-sys-color-on-primary);
+        text-decoration: none;
+        font-weight: 600;
+      }
+      .official-entry:hover { opacity: 0.9; }
   `;
 
   render() {
     return html`
-      <h1>命令助手 · CA-Web</h1>
-      <p>阶段 1 占位：引擎加载状态</p>
+        <h1>命令助手 · CA-Web</h1>
+        <a class="official-entry" href="./pages/" target="_blank" rel="noopener">官方入口</a>
+        <p>阶段 1 占位：引擎加载状态</p>
       <pre id="status">${this._status()}</pre>
     `;
   }

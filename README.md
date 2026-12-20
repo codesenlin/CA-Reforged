@@ -23,7 +23,7 @@
 | `tools/` | cabuildtools：CA/Android 构建工具（Node.js），同时保留 bundletool / quickjs 设备测试辅助 |
 | `ca/` | 命令助手核心：Kotlin/JS 业务逻辑、Gradle AAR、CHelper 内核与扩展 |
 | `pewsserver/` | PEWSServer：Minecraft WebSocket 协议库与事件/命令模型（Kotlin/JVM，单模块 + demo） |
-| `ca-web/` | 命令助手 Web 页面与调试工具 |
+| `ca-web/` | 命令助手 Web 页面与调试工具；`ca-web/public/pages/` 是原 `ca/pages` 官方页面 |
 | `docs/` | Android 应用与项目文档 |
 
 各子目录保留原有独立仓库的 README 与构建说明，详细参数以子目录文档为准。
@@ -87,6 +87,26 @@ cd pewsserver
 ```
 
 产物位于 `pewsserver/PEWSServer/build/libs/`（`-fat` / `-thin` 后缀）。
+
+### CA-Web 与官方页面
+
+`ca/pages` 已迁入 `ca-web/public/pages/`，构建后一起发布到 GitHub Pages：
+
+```text
+/            CA-Web（默认页面）
+/pages/      命令助手官方页面（ca-web 页面中的「官方入口」）
+```
+
+本地构建与预览：
+
+```bash
+cd ca-web
+npm ci
+npm run build
+npm run preview
+```
+
+推送到 `main` 后，`.github/workflows/pages.yml` 会构建 `ca-web/dist` 并部署到 GitHub Pages；仓库需要在 Settings → Pages 中把 Source 设为 **GitHub Actions**。页面使用相对路径构建，可部署在 `/<仓库名>/` 子路径下。
 
 ## 致谢与第三方资源
 
