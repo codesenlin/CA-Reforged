@@ -1,18 +1,18 @@
 package com.xero.ca
 
-import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import com.xero.ca.script.ScriptObject
 
 class PermissionRequestActivity : ComponentActivity() {
     private var mCallback: Callback? = null
-    private var mBackCallback: Any? = null
     private lateinit var mLauncher: ActivityResultLauncher<Array<String>>
     private var mPendingRequestCode = 0
     private var mPendingPermissions: Array<String> = emptyArray()
@@ -20,9 +20,14 @@ class PermissionRequestActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         ScriptInterface.onBeginPermissionRequest(this)
         if (mCallback == null) {
-            Handler().post { finish() }
+            Handler(Looper.getMainLooper()).post { finish() }
         }
         super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                cancelAndFinish()
+            }
+        })
         mLauncher = registerForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions()
         ) { result ->
@@ -38,16 +43,6 @@ class PermissionRequestActivity : ComponentActivity() {
                 this, mPendingRequestCode, permissions, grantResults
             )
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            mBackCallback = BackInvokedCompat.register(this) { cancelAndFinish() }
-        }
-    }
-
-    @SuppressLint("GestureBackNavigation")
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        super.onBackPressed()
-        cancelAndFinish()
     }
 
     private fun cancelAndFinish() {
@@ -56,9 +51,6 @@ class PermissionRequestActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            BackInvokedCompat.unregister(this, mBackCallback)
-        }
         mCallback?.onEndPermissionRequest(this)
         super.onDestroy()
     }

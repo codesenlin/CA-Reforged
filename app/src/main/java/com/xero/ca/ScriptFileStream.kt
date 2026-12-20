@@ -132,6 +132,7 @@ class ScriptFileStream private constructor(key: ByteArray?, stream: InputStream?
          */
         // GET_SIGNING_CERTIFICATES / SigningInfo 是 API 28 起，下面已用 SDK_INT 判断保护
         @SuppressLint("NewApi")
+        @Suppress("DEPRECATION")
         private fun getKeyCandidates(cx: Context): List<ByteArray> {
             val current = ArrayList<ByteArray>()
             val history = ArrayList<ByteArray>()
@@ -166,7 +167,7 @@ class ScriptFileStream private constructor(key: ByteArray?, stream: InputStream?
         private fun addSignatures(out: MutableList<ByteArray>, signatures: Array<Signature>?) {
             if (signatures == null) return
             for (signature in signatures) {
-                if (signature != null) out.add(signature.toByteArray())
+                out.add(signature.toByteArray())
             }
         }
 

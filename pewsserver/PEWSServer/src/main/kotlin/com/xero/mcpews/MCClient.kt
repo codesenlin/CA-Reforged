@@ -323,6 +323,7 @@ open class MCClient internal constructor(
      * @deprecated Using string command is not recommend. Please use `sendCommand(Origin, Command)` instead.
      */
     @Deprecated("Using string command is not recommend. Please use sendCommand(Origin, Command) instead.")
+    @Suppress("DEPRECATION")
     fun sendCommand(
         origin: Origin,
         command: String,

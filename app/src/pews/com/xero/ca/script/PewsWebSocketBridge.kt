@@ -120,6 +120,9 @@ class PewsWebSocketBridge(port: Int, delegate: Listener?) {
         }
     }
 
+    // PEWS-Server 的字符串事件 API 已标记弃用，但 CA 脚本侧允许订阅未知事件名，
+    // 目前仍需走 Raw 字符串路径；保留兼容调用。
+    @Suppress("DEPRECATION")
     fun subscribeEvent(name: String): Boolean {
         val client = active ?: return false
         return try {
@@ -144,6 +147,7 @@ class PewsWebSocketBridge(port: Int, delegate: Listener?) {
         }
     }
 
+    @Suppress("DEPRECATION")
     fun unsubscribeEvent(name: String): Boolean {
         val client = active ?: return false
         return try {
@@ -159,6 +163,9 @@ class PewsWebSocketBridge(port: Int, delegate: Listener?) {
      * 发送一条 Minecraft 命令，callbackId 由 CA 侧分配。
      * 返回 false 表示没有连接或发送失败。
      */
+    // CA 侧传入的是任意原始命令字符串，PEWS-Server 新 API 的显式 Command 类型无法
+    // 覆盖动态命令；这里继续使用兼容的 StringCommand/StringResponse 路径。
+    @Suppress("DEPRECATION")
     fun sendCommand(command: String, callbackId: Int): Boolean {
         val client = active ?: return false
         if (command == "closewebsocket" || command == "/closewebsocket") {
@@ -196,7 +203,7 @@ class PewsWebSocketBridge(port: Int, delegate: Listener?) {
             name = event.eventName
             event.properties
         } else {
-            name = event.type?.id ?: ""
+            name = event.type.id
             MCClient.gson.toJsonTree(event)
         }
         body.addProperty("eventName", name)

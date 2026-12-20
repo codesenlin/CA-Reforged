@@ -184,7 +184,7 @@ class AdProvider {
             dispatchComplete(adEnabled, errorMsg)
         }
 
-        override fun onADLoaded(l: Long) {
+        override fun onADLoaded(expireTimestamp: Long) {
             // 广告拉取完成，此时才能交给 SDK 展示到 container 中（切回主线程再操作 View）
             mHandler.post {
                 val ad = mSplashAD
@@ -202,8 +202,8 @@ class AdProvider {
 
         override fun onADClicked() {}
 
-        override fun onADTick(l: Long) {
-            mListener?.onTick((l / 1000).toInt())
+        override fun onADTick(millisUntilFinished: Long) {
+            mListener?.onTick((millisUntilFinished / 1000).toInt())
         }
 
         override fun onADExposure() {}

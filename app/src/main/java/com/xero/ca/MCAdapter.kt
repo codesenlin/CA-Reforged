@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.os.Bundle
 import android.os.Handler
+import android.os.Looper
 import android.os.IBinder
 import android.os.Message
 import android.os.Messenger
@@ -120,7 +121,7 @@ class MCAdapter(
         }
         mConnected = true
         mRemote = Messenger(binder)
-        mClient = Messenger(Handler(this))
+        mClient = Messenger(Handler(Looper.getMainLooper(), this))
         mPID = android.os.Process.myPid()
         sendInit()
         newVer?.let { resetMCV(it) }

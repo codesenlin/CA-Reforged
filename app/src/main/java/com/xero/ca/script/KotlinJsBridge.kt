@@ -66,28 +66,28 @@ class KotlinJsBridge(private val context: Context) {
         }
         if (target.isInstance(value)) return value
         return when (target) {
-            Integer.TYPE, Integer::class.java -> (value as? Number)?.toInt()
-            java.lang.Long.TYPE, java.lang.Long::class.java -> (value as? Number)?.toLong()
-            java.lang.Short.TYPE, java.lang.Short::class.java -> (value as? Number)?.toShort()
-            java.lang.Byte.TYPE, java.lang.Byte::class.java -> (value as? Number)?.toByte()
-            java.lang.Double.TYPE, java.lang.Double::class.java -> (value as? Number)?.toDouble()
-            java.lang.Float.TYPE, java.lang.Float::class.java -> (value as? Number)?.toFloat()
-            java.lang.Boolean.TYPE, java.lang.Boolean::class.java -> value as? Boolean
-            Character.TYPE, Character::class.java -> (value as? String)?.firstOrNull()
+            Int::class.java, Int::class.javaObjectType -> (value as? Number)?.toInt()
+            Long::class.java, Long::class.javaObjectType -> (value as? Number)?.toLong()
+            Short::class.java, Short::class.javaObjectType -> (value as? Number)?.toShort()
+            Byte::class.java, Byte::class.javaObjectType -> (value as? Number)?.toByte()
+            Double::class.java, Double::class.javaObjectType -> (value as? Number)?.toDouble()
+            Float::class.java, Float::class.javaObjectType -> (value as? Number)?.toFloat()
+            Boolean::class.java, Boolean::class.javaObjectType -> value as? Boolean
+            Char::class.java, Char::class.javaObjectType -> (value as? String)?.firstOrNull()
             String::class.java -> value.toString()
             else -> Unconvertible
         } ?: Unconvertible
     }
 
     private fun primitiveDefault(type: Class<*>): Any = when (type) {
-        java.lang.Boolean.TYPE -> false
-        Character.TYPE -> '\u0000'
-        java.lang.Byte.TYPE -> 0.toByte()
-        java.lang.Short.TYPE -> 0.toShort()
-        Integer.TYPE -> 0
-        java.lang.Long.TYPE -> 0L
-        java.lang.Float.TYPE -> 0f
-        java.lang.Double.TYPE -> 0.0
+        Boolean::class.java -> false
+        Char::class.java -> '\u0000'
+        Byte::class.java -> 0.toByte()
+        Short::class.java -> 0.toShort()
+        Int::class.java -> 0
+        Long::class.java -> 0L
+        Float::class.java -> 0f
+        Double::class.java -> 0.0
         else -> 0
     }
 

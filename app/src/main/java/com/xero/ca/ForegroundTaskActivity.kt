@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.Looper
 import android.view.KeyEvent
 
 import com.xero.ca.script.ScriptObject
@@ -22,7 +23,7 @@ class ForegroundTaskActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         ScriptInterface.onBeginForegroundTask(this, intent)
         if (mDelegee == null) {
-            Handler().post { finish() }
+            Handler(Looper.getMainLooper()).post { finish() }
         }
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

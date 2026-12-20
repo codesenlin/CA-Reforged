@@ -74,6 +74,7 @@ abstract class Command {
         get() = "default"
 
     @Deprecated("Use an explicit command or a dedicated command class instead.")
+    @Suppress("DEPRECATION")
     class StringCommand : Command() {
         @Transient
         var command: String? = null
@@ -102,6 +103,7 @@ abstract class Command {
     }
 
     @Deprecated("Use an explicit command response type instead.")
+    @Suppress("DEPRECATION")
     class StringResponse : CommandResponse<StringCommand>() {
         @Transient
         var json: JsonElement? = null

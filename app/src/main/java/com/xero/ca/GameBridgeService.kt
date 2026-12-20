@@ -1,6 +1,5 @@
 package com.xero.ca
 
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -8,10 +7,12 @@ import android.app.Service
 import android.content.Intent
 import android.os.Build
 import android.os.Handler
+import android.os.Looper
 import android.os.IBinder
 import android.os.Message
 import android.os.Messenger
 import android.util.Log
+import androidx.core.app.NotificationCompat
 import com.xero.ca.api.NativeCapabilities
 
 import java.lang.ref.WeakReference
@@ -27,7 +28,7 @@ import java.util.Collections
  * Activity（Performing stop of activity that is not resumed）。
  */
 class GameBridgeService : Service(), Handler.Callback {
-    private val mHandler = Handler(this)
+    private val mHandler = Handler(Looper.getMainLooper(), this)
 
     override fun onBind(intent: Intent?): IBinder? {
         if (!GameBridgeAuth.isTrustedCaller(this)) return null
@@ -79,11 +80,7 @@ class GameBridgeService : Service(), Handler.Callback {
             this, 0,
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags
         )
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, CHANNEL_OPEN)
-        } else {
-            Notification.Builder(this)
-        }
+        val builder = NotificationCompat.Builder(this, CHANNEL_OPEN)
         builder.setContentTitle(getString(R.string.game_bridge_title))
             .setContentText(getString(R.string.game_bridge_text))
             .setSmallIcon(R.mipmap.icon_small)

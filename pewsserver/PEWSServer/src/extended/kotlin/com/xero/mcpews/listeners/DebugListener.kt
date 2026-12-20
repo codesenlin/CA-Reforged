@@ -33,7 +33,7 @@ open class DebugListener(
                         "Event from {0}: type={1}, measurements={2}, event={3}",
                         arrayOf<Any?>(
                             client.toString(),
-                            event.type?.id,
+                            event.type.id,
                             event.measurements,
                             event
                         )
