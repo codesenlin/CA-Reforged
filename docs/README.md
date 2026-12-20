@@ -1,6 +1,10 @@
 # cadroid 开发文档
 
-根目录 [README.md](../README.md) 负责安装、构建和依赖说明；本目录记录 cadroid 的 Android 壳、JS 引擎、原生能力和合规自查。
+根目录 [README.md](../README.md) 负责安装、构建和依赖说明；本目录记录 Android 壳、JS 引擎、原生能力和合规自查。
+
+| 文档 | 内容 |
+| --- | --- |
+| [android-app.md](android-app.md) | Android 应用完整说明（构建、依赖、PEWS/CHelper 集成） |
 
 ## 构建与发布
 

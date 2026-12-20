@@ -1,20 +1,12 @@
-# ./tools 目录
+# ===== 依赖 =====
+/node_modules/
 /tools/node_modules/
+/web/node_modules/
 
-# ./ca-web 目录
-/ca-web/node_modules/
-/ca-web/dist/
-
-# 通用忽略规则
-*.apk
-*.aab
-*.keystore
-*.jks
-*.log
-.DS_Store
-Thumbs.db
-
-# ===== cadroid / Android 项目 =====
+# ===== 构建产物 =====
+/build/
+/app/build/
+/web/dist/
 build/
 captures/
 .gradle/
@@ -28,6 +20,7 @@ captures/
 
 # ===== IDE 和本机配置 =====
 .idea/
+.vscode/
 *.iml
 local.properties
 
@@ -40,12 +33,8 @@ local.properties
 *.pk8
 *.x509.pem
 
-# ===== 项目特有的敏感文件 =====
+# ===== 项目特有 / 日志 / 系统 =====
 /export.bat
-
-# ===== 日志 / 系统 / 编辑器 =====
 *.log
 .DS_Store
 Thumbs.db
-.vscode/
-

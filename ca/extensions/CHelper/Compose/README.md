@@ -21,7 +21,7 @@ cp build/outputs/aar/chelper-aar-release.aar \
 ```
 
 cadroid 检测 `app/libs/chelper-core.aar`：存在则集成，缺失则使用
-`app/src/stub/chelper` 空实现，`BuildConfig.CHELPER_ENABLED=false`。
+CA-Reforged 根构建直接依赖 `:chelper` 子工程（`BuildConfig.CHELPER_ENABLED=true`），不再使用 stub。
 
 原生库由 `extensions/CHelper/Core` 使用 NDK 30 构建，四个 ABI 统一
 16 KB 段对齐。

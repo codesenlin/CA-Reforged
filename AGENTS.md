@@ -5,7 +5,7 @@
 - 根目录：Android/Gradle 工程（`app/`、`build.gradle.kts`、`settings.gradle.kts`、`gradle/`）
 - `ca/`：命令助手核心（Kotlin/JS + Gradle AAR + `tools` Node 构建工具）
 - `pewsserver/`：PEWSServer Kotlin/JVM 单模块 + demo
-- `ca-web/`：命令助手网页版（Vite + Lit）
+- `web/`：命令助手网页版（Vite + Lit）
 - `docs/`：仓库文档；`ca/AGENTS.md` 保留了 CA 构建工具说明
 
 常用入口：

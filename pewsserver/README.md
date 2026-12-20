@@ -62,7 +62,7 @@ pewsserver-thin.jar         # Extended + Lite thin jar（模块默认 jar）
 ./gradlew :demo:run
 ```
 
-依赖由 Gradle 管理（`gradle/libs.versions.toml`）；旧的 `libs/*.jar` 已不再使用。
+依赖完全由 Gradle 管理（`gradle/libs.versions.toml`），不再保留旧的 `libs/*.jar`。
 
 ### 用法
 
@@ -217,7 +217,7 @@ Run the demo:
 ./gradlew :demo:run
 ```
 
-Dependencies are managed by Gradle (`gradle/libs.versions.toml`); the old `libs/*.jar` files are no longer used.
+Dependencies are fully managed by Gradle (`gradle/libs.versions.toml`); the old `libs/*.jar` files have been removed.
 
 ### How to use
 

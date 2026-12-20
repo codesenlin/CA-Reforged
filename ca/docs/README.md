@@ -38,7 +38,8 @@
 
 ## 历史归档
 
-迁移过程、拆分方案和已完成的实施记录统一在：
+- [async-await-support.md](async-await-support.md)：Babel async/await 转译方案（历史）
+- 迁移过程、拆分方案和已完成的实施记录统一在：
 
 - [archive/README.md](archive/README.md)
 

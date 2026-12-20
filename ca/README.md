@@ -279,7 +279,7 @@ yarn / pnpm / CI 都可移植。本仓库的 deps.js 额外支持省略 `--`（�
 
 `caclib/` 不参与 App 构建——它是作者 **在线拓展包源**（clib）的工程仓库，通过
 `git subtree` 同步进来，由 `tools/lib/clibspawn.mjs` 打包成 SIGNLIB01 发布到源站
-（对应 `ca-web/public/pages/clib/` 的那套结构）。两者不要混：
+（对应 `web/public/pages/clib/` 的那套结构）。两者不要混：
 把 caclib 的库内嵌成内置包会导致同一份内容在列表里出现两次。
 
 `data/idlibs` 里除了命令库，还有 `schema_v1.json`（库格式的 JSON Schema）和

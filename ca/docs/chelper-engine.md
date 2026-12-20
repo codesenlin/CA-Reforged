@@ -215,7 +215,7 @@ extensions/CHelper/Compose/build/outputs/aar/chelper-aar-release.aar
 cadroid/app/libs/chelper-core.aar
 ```
 
-cadroid 检测该文件，存在则集成；缺失时使用 `app/src/stub/chelper`，
+CA-Reforged 根 Gradle 直接通过 `:chelper` 子工程集成，不再需要 `app/libs` 或 stub；
 `BuildConfig.CHELPER_ENABLED=false`。
 
 ### 6.4 cpack
