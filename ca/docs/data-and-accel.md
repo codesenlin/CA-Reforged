@@ -1,5 +1,8 @@
 # 数据外置 + 高性能加速库：改造方案
 
+> 注：本文保留加速层的设计与实测；部分路径来自 Kotlin 迁移前的 JS 版本。
+> 当前实现分别在 `src/jsMain/kotlin/ca/kotlin/core/Accel.kt`、`src/jsMain/kotlin/ca/kotlin/core/QuickAccel.kt`、`src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt` 等 Kotlin 文件中。
+
 > 目标：把 CA 核心脚本里的「纯数据」和「高性能计算」从 JS 里剥出来，
 > 数据集中到一个目录、计算交给 Java 加速库；**构建产物行为不变**。
 
@@ -9,21 +12,21 @@
 
 | 位置 | 内容 | 大小 | 加载方式 |
 |---|---|---|---|
-| `modules/builtinLibrarys/*.json` | ID 表、状态表、实验表、教育版表、JSON Schema | 共 ~760 KB | `Loader.fromFile("builtinLibrarys/xxx.json")` |
-| `modules/builtinData.js` | 主题配置（`Common.themelist`）、内置库注册表 | 90 行 | JS 字面量内嵌 |
-| `modules/CA.js` | 大量配置/常量对象（约 580 处字面量） | 7396 行 | JS 字面量内嵌 |
-| `modules/NeteaseAdapter.js` | 版本映射表 | 76 处字面量 | JS 字面量内嵌 |
-| `modules/CA.IntelliSense.js` | 补全用的模式/参数表 | 47 处字面量 | JS 字面量内嵌 |
-| `modules/AndroidBridge.js` | 权限/API 映射 | 60 处字面量 | JS 字面量内嵌 |
-| `intl/**/*.json` | 多语言文案 | 若干 | `Loader.fromFile` |
+| `data/idlibs/*.json` | ID 表、状态表、实验表、教育版表、JSON Schema | 共 ~760 KB | `Loader.fromFile("data/idlibs/xxx.json")` |
+| `src/jsMain/kotlin/ca/kotlin/core/BuiltinData.kt` | 主题配置（`Common.themelist`）、内置库注册表 | 90 行 | JS 字面量内嵌 |
+| `src/jsMain/kotlin/ca/kotlin/ca/`（迁移前 CA.js） | 大量配置/常量对象（约 580 处字面量） | 7396 行 | JS 字面量内嵌 |
+| `src/jsMain/kotlin/ca/kotlin/game/NeteaseAdapter.kt` | 版本映射表 | 76 处字面量 | JS 字面量内嵌 |
+| `src/jsMain/kotlin/ca/kotlin/ca/intellisense/IntelliSenseParam.kt` | 补全用的模式/参数表 | 47 处字面量 | JS 字面量内嵌 |
+| `src/jsMain/kotlin/ca/kotlin/android/AndroidBridge.kt` | 权限/API 映射 | 60 处字面量 | JS 字面量内嵌 |
+| `data/intl/**/*.json` | 多语言文案 | 若干 | `Loader.fromFile` |
 
 ### 1.2 注释在哪
 
 JSON 不能写注释，实际现状是：
 
 - `builtinLibrarys/*.json` 里的注释以 **`description` 字段**承载（每个库文件都有）
-- `builtinData.js` 的主题配置是**JS 对象 + 行内注释**（`//主题ID`、`//主界面背景色`），这是最典型的"注释与数据混在一起"
-- `CA.js` / `CA.IntelliSense.js` 里的常量块常带块注释说明字段含义
+- `src/jsMain/kotlin/ca/kotlin/core/BuiltinData.kt` 的主题配置来自 `data/theme.json`；迁移前它曾是 JS 对象 + 行内注释
+- 迁移前 `CA.js` / `CA.IntelliSense.js` 里的常量块常带块注释说明字段含义
 
 ### 1.3 高性能计算在哪
 
@@ -37,7 +40,8 @@ JSON 不能写注释，实际现状是：
 
 ### 1.4 构建机制
 
-`cabuildtools/loader.js:78` 用正则把 `Loader.fromFile("xxx")` **在构建期内联成字面量**：
+`tools/lib/loader-ast.mjs` 用 AST 把 `Loader.fromFile("xxx")` **在构建期内联成字面量**
+（另外兼容 `.json` 文本里的同名调用）：
 
 ```js
 .map(e => e.replace(/Loader.fromFile\((".+")\)/g, ...))
@@ -54,14 +58,13 @@ CA/
 │  │  ├─ default.json
 │  │  ├─ addition.json
 │  │  └─ ...
-│  ├─ theme.json                ← 从 builtinData.js 的 Common.themelist 提取
 │  └─ notes/                    ← 与 json 一一对应的注释文件（目录结构镜像）
 │     ├─ idlibs/
 │     │  ├─ default.js          ← 说明 default.json 每个字段什么意思
 │     │  └─ ...
 │     ├─ theme.js
 │     └─ ...
-├─ caaccel/                     ← 新增：Java 加速库源码
+├─ extensions/CAAccel/          ← 新增：Kotlin/JVM 加速库源码
 │  ├─ build.gradle              ← 独立模块，产出 caaccel.jar
 │  └─ src/main/java/top/projectxero/ca/accel/
 │     ├─ IntelliSense.java      ← 补全匹配
@@ -94,12 +97,15 @@ CA/
 约定：**`docs/data-notes/` 的目录结构镜像 `data/`，每个 JSON 对应一篇同名 `.md`**。
 例如 `data/idlibs/default.json` ↔ `docs/data-notes/idlibs/default.md`。
 
+> 主题配色现已归入公共数据 `data/theme.json`；风味只决定默认主题与显示顺序，
+> 文档见 [flavor-build.md](flavor-build.md)。
+
 ## 四、加速库的调用约定
 
 JS 侧不直接 `new java 类`，而是通过一层薄封装，保证"没有 jar 也能跑"：
 
 ```js
-// modules/Accel.js
+// 迁移前 modules/Accel.js；当前 src/jsMain/kotlin/ca/kotlin/core/Accel.kt
 var Accel = (function() {
     var impl = null;
     try {
@@ -118,7 +124,7 @@ var Accel = (function() {
 
 - **有 jar**：走 Java，快
 - **没 jar**（比如纯 JS 环境、或构建时没放 jar）：走等价 JS 实现，行为一致
-- **产物不受影响**：`script.js` 的对外行为不变
+- **产物不受影响**：`script.cjs` 的对外行为不变
 
 ## 五、分阶段（已完成）
 
@@ -134,7 +140,7 @@ var Accel = (function() {
 
 ### P5 的效果
 
-`module/CA.IntelliSense.js` 的 `matchString` 是补全里唯一"元素数量随数据规模增长"的
+`src/jsMain/kotlin/ca/kotlin/ca/intellisense/IntelliSenseCore.kt` 的 `matchString` 是补全里唯一"元素数量随数据规模增长"的
 O(n²) 去重（遍历整个候选表，3000 个 ID 级别）。搬到 Java 后：
 
 ```
@@ -149,12 +155,12 @@ O(n²) 去重（遍历整个候选表，3000 个 ID 级别）。搬到 Java 后�
 
 ### 加一个加速点
 
-1. `caaccel/src/top/projectxero/ca/accel/Accel.java` 加 static 方法（保持无状态）
-2. `caaccel/test/` 加用例，跑 `npm run caaccel:test`
-3. `modules/Accel.js` 里加 JS 等价实现 + 分发分支
+1. `extensions/CAAccel/src/top/projectxero/ca/accel/Accel.kt` 的 companion object 加 `@JvmStatic` 方法（保持无状态）
+2. `extensions/CAAccel/test/` 加用例，跑 `npm run caaccel -- test`
+3. `src/jsMain/kotlin/ca/kotlin/core/Accel.kt` 里加 JS 等价实现 + 分发分支
 4. 调用方加 `if (Accel.available()) return Accel.xxx(...)`
 5. **`cadroid/app/proguard-rules.pro` 确认有 keep 规则**（见下）
-6. 跑 `node cabuildtools/main.js buildRelease` 验证产物
+6. 跑 `node tools/main.mjs buildRelease` 验证产物
 
 ### 必须注意：R8 会裁掉加速库
 
@@ -170,9 +176,9 @@ Java 侧没有任何静态引用。release 构建时 R8 会把它整个裁掉—
 
 ### 接入 Android（已完成的步骤，留档）
 
-1. `CA/caaccel/cli.js`（`npm run caaccel`）产出 `caaccel.jar`
+1. `tools/main.mjs caaccel build`（`npm run caaccel`）产出 `caaccel.jar`
 2. 复制到 `cadroid/app/libs/`
-3. `cadroid/app/build.gradle`：`implementation files('libs/caaccel.jar')`
+3. cadroid 的 `app/build.gradle` / `app/build.gradle.kts`：`implementation(files("libs/caaccel.jar"))`
 4. proguard keep 规则
 
 ### 判断"值不值得搬"的三个问题
@@ -199,7 +205,7 @@ Java 侧没有任何静态引用。release 构建时 R8 会把它整个裁掉—
 
 **关键结论：QuickJS ≈ caaccel（差 5%）。**
 
-已经在 Java 里实现的加速点，换成 QuickJS 不会更快；而没加速的点，加一个 Java 实现
+已经在 Kotlin/JVM 里实现的加速点，换成 QuickJS 不会更快；而没加速的点，加一个 Kotlin/JVM 实现
 比换引擎便宜得多。
 
 ### 编译模式值不值得开
@@ -218,14 +224,22 @@ Java 侧没有任何静态引用。release 构建时 R8 会把它整个裁掉—
 
 已在 targetSdk 34 + Android 14 真机上验证编译模式可以正常工作。
 
-## 二、QuickJS 当侧车：评估过，暂不做
+## 二、QuickJS 当侧车：已落地（侧载 worker）
 
 思路：Rhino 跑所有碰 Java 的代码，另起一个 QuickJS 虚拟机只做纯计算。
+**这个方案已落地**（为什么要这么做、性能前后对比、给后来者的验证清单见
+cadroid 仓库 [docs/quickjs-sidecar.md](https://github.com/codesenlin/cadroid/blob/main/docs/quickjs-sidecar.md)），
+实现见 cadroid 的 `QuickJsWorker` + 本仓库 `src/jsMain/kotlin/ca/kotlin/core/QuickAccel.kt`：
 
-- **优点**：以后遇到 JS 热点，不用写 Java 也能提速 28 倍
-- **代价**：多一个 native 库（4 个 ABI）；对象要 JSON 序列化来回
-- **致命限制**：`set`/`get` 只支持基本类型和 String，**没有 Java 桥**。
-  核心脚本里有 342 处 `java.*` / `android.*` 调用，QuickJS 一个都处理不了
+- worker 用 `io.github.dokar3:quickjs-kt-android:1.0.15`（`.so` 已 16KB page 对齐）
+- 协议：JSON 进 / JSON 出；大块数据（命令库）用 `quickWorkerSetVar` 只同步一次
+- 命令名匹配：现在**优先 Java** `Accel.matchCommandNames`（命令表缓存，只传前缀）；
+  无 jar 时用 QuickJS worker，再回退 JS
+  - QuickJS 参考：3000 条命令 Rhino 162ms/次 → worker 稳态 **~25ms/次**
+  - 内置 74 条命令实测：Java 0~4ms / worker 2ms / Rhino 2~5ms（Java 省掉 worker
+    排队与 JSON 编解码，库越大优势越明显）
+- 仍然成立的限制：**没有 Java 桥**，只能传可序列化的数据；结果集很大时回程
+  JSON 解析会吃掉收益（成本模型见下）
 
 成本模型：设原耗时 `T`，QuickJS 是 `T/28`，穿越成本 `C`。只要 `C < 0.96T` 就划算。
 但**结果集不能大**——返回上千个匹配项时，回程 JSON 解析会吃掉收益。
@@ -236,9 +250,9 @@ Java 侧没有任何静态引用。release 构建时 R8 会把它整个裁掉—
 | 查找最佳匹配（结果一个数） | ✅ 划算 |
 | 解析/校验/计算 | ✅ 划算 |
 
-**目前没有"结果小、计算重、又不想写 Java"的函数**，所以暂不上。
-
-真要上的时候：在 `modules/Accel.js` 的决策链里加第三档即可，不影响现有结构。
+（补记：命令名匹配虽然结果有几十条，但用"worker 里缓存数据 + 只传前缀"
+的方式，回程 JSON 很小，实测仍明显划算。真正要评估的是"每次都要把大对象
+传过去"的函数。）
 
 ## 三、desugaring 是不是 Rhino 慢的原因：不是
 
@@ -256,7 +270,7 @@ Java 侧没有任何静态引用。release 构建时 R8 会把它整个裁掉—
 **两个引擎在手机上都慢 4 倍左右**——差异来自运行环境（ART vs HotSpot、后台负载、
 散热），不是 desugaring。
 
-（早期版本说"Java 在手机上反而更快"是错的：那组数字拿的是另一段 Java 实现，
+（早期版本说"Java 在手机上反而更快"是错的：那组数字拿的是另一段 JVM 实现，
 不是同一段代码。跨设备比较必须先保证代码相同。）
 
 desugaring 只是把 `java.util.Objects.requireNonNull` 换成
@@ -270,13 +284,38 @@ desugaring 只是把 `java.util.Objects.requireNonNull` 换成
 
 | 加速点 | 位置 | 手段 |
 |---|---|---|
-| 命令名匹配 | `CA.IntelliSense.matchString` | `Accel.matchString`，O(n²) 去重 → O(n) |
-| ID 列表过滤 | `CA.Assist.js` 的 `setFilter` | `Accel.filter`，字符串查找一次算完，JS 侧只剩取下标 |
+| 补全字符串匹配 | `CA.IntelliSense.matchString` | `Accel.matchString`，O(n²) 去重 → O(n)；候选源按对象身份缓存（`setMatchSource` / `matchCached`）；JS 侧结果合并也用 `seen` 去重，最坏 1749 项全命中从 ~500ms 降到 ~107ms，再去掉 merge 里的 Java String 显式转换后约 60~99ms |
+| 批量生成/导出 | `CA.showBatchBuilder.export` | 可序列化的字符串/数组/`map`/`syncmap` 片段交给 QuickJS worker；含 `expr` 函数时回退原 JS。9216 行实测 Rhino ~1.0s → QuickJS ~120ms，complex=true |
+| 大文本搜索 | 暂无生产 UI | `QuickAccel.searchTexts` 已提供：12k 条文本首次同步 528ms，之后单次搜索 13ms（Rhino 427ms）；等搜索 UI 出现再接 |
+| ID 列表过滤 | `src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt` 的 `setFilter` | `Accel.filter`，字符串查找一次算完，JS 侧只剩取下标 |
+| 数组 enum 匹配 | `CA.IntelliSense` 的 enum 数组分支 | `Accel.classifyArray`，Java 一次算完 flags/length/canFinish |
+| 命令名匹配（无参数补全） | `CA.IntelliSense` 命令列表 | `Accel.matchCommandNames`，缓存命令表；无 jar 时 QuickJS/JS 回退 |
+| ID 列表过滤（缓存） | `CA.showIDList.update` | `Accel.setIDTexts` + `filterIDTexts`，只传前缀；有 jar 时直接返回 Java `int[]` 给 readOnly 适配器，不再逐项转 JS 数组；空前缀复用构建时下标 |
+| 建议列表过滤（缓存） | `CA.Assist` 的 `setFilter` | `Accel.setFilterTexts` + `filterTexts`，不再每次传整个建议数组 |
 
 第二条尤其重要：原来的写法是**每个元素都从 Java 回调进 Rhino 做一次
 `String.indexOf`**，上千个元素就是上千次边界穿越。
 
 ### 候选规模的真实数据（别再拿总数吓自己）
+
+### ID 列表预热
+
+第一次打开 ID 选择器时，`CA.buildIDList` 要构建默认「全部」列表（约 4400~4800 项）。
+启动后延迟 1.5s，等 `CA.Library.loadingStatus` 清空（拓展包是异步加载的），
+再在 `Threads` 后台执行一次同样的 `buildIDList` 预热；之后用户第一次打开 ID 选择器
+直接命中 `CA._idListBuildCache`，构建耗时为 0。
+
+- 预热在后台线程，不占首屏
+- 必须等库加载完成，避免缓存不完整的列表
+- 设备实测：预热 ~417ms，首次打开 `IDList init cached ... 0ms`
+
+跨会话缓存：
+
+- 构建结果写入 `app_rhino/idlist_cache.dat`（gzip 行格式；旧 JSON 缓存仍可读）
+- 缓存键包含版本、内置/启用库列表、`lib.info` 指纹和 ID 原始列表
+- 启动预热先读缓存；命中则不再重建，直接放入 `_idListBuildCache` 并同步 Java 文本缓存
+- 设备实测：首次构建+落盘 ~612ms，第二次启动磁盘命中 ~90~145ms；首次打开仍为缓存命中
+- 数据/库变化时缓存键变化，自动失效
 
 `matchString` / `filter` 的输入是**当前参数对应的那一个列表**，不是全部 enums：
 
@@ -299,5 +338,6 @@ desugaring 只是把 `java.util.Objects.requireNonNull` 换成
 
 ## 五、可选加速的契约
 
-见 `caaccel/README.md`。一句话：**每个 `Accel.xxx()` 都有等价的 JS 实现**，
+见 `extensions/CAAccel/README.md`。一句话：**每个 `Accel.xxx()` 都有等价的 JS 实现**，
 jar 在不在、方法有没有都不影响功能，只影响速度。业务代码直接调用，不判断 jar 是否存在。
+

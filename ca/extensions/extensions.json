@@ -1,0 +1,10 @@
+{
+	"caaccel": {
+		"path": "extensions/CAAccel",
+		"status": true
+	},
+	"chelper": {
+		"path": "extensions/CHelper",
+		"status": true
+	}
+}

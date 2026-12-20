@@ -1,0 +1,18 @@
+{
+	"ca": {
+		"path": "ca",
+		"status": true
+	},
+	"cadroid": {
+		"path": ".",
+		"status": true
+	},
+	"caclib": {
+		"path": "ca/caclib",
+		"status": true
+	},
+	"pewsserver": {
+		"path": "pewsserver",
+		"status": true
+	}
+}

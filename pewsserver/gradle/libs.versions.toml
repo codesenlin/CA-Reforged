@@ -1,0 +1,7 @@
+[versions]
+gson = "2.15.0"
+java-websocket = "1.6.0"
+
+[libraries]
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+java-websocket = { module = "org.java-websocket:Java-WebSocket", version.ref = "java-websocket" }

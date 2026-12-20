@@ -1,0 +1,37 @@
+{
+  "name": "cabuildtools",
+  "version": "1.2.0",
+  "description": "命令助手构建工具：脚本打包、APK、签名、发布与拓展包",
+  "main": "main.mjs",
+  "bin": {
+    "cabuild": "./main.mjs"
+  },
+  "scripts": {
+    "test": "node tests/async-transform.test.mjs && node tests/loader-ast.test.mjs && node tests/postprocess.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitee.com/projectxero/cabuildtools.git"
+  },
+  "author": "ProjectXero",
+  "license": "GPL-3.0",
+  "bugs": {
+    "url": "https://gitee.com/projectxero/tools/issues"
+  },
+  "homepage": "https://gitee.com/projectxero/cabuildtools",
+  "engines": {
+    "node": "^22.18.0 || >=24.11.0"
+  },
+  "dependencies": {
+    "@babel/core": "^8.0.9",
+    "@babel/generator": "^8.0.6",
+    "@babel/parser": "^8.0.8",
+    "@babel/plugin-transform-async-to-generator": "^8.0.1",
+    "@babel/traverse": "^8.0.7",
+    "@babel/types": "^8.0.8",
+    "jszip": "^3.10.2",
+    "ssh2": "^1.17.0",
+    "strip-json-comments": "^5.0.3",
+    "terser": "^5.51.4"
+  }
+}

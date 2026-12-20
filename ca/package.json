@@ -1,27 +1,36 @@
 {
-  "name": "ca",
-  "version": "1.2.14",
-  "private": true,
-  "workspaces": [
-    "cabuildtools"
-  ],
-  "engines": {
-    "npm": ">=7.0.0"
-  },
-  "scripts": {
-    "build": "node ./cabuildtools/main.js buildRelease",
-    "buildSnapshot": "node ./cabuildtools/main.js buildSnapshot",
-    "postinstall": "node scripts/check-legacy.js",
-    "gradlew": "node ./cabuildtools/gradlew.js",
-    "help": "node ./cabuildtools/main.js help",
-    "pack": "node ./cabuildtools/libtool.js pack",
-    "unpack": "node ./cabuildtools/libtool.js unpack",
-    "libinfo": "node ./cabuildtools/libtool.js info",
-    "caaccel": "node ./caaccel/cli.js build",
-    "caaccel:test": "node ./caaccel/cli.js test",
-    "caaccel:bench": "node ./caaccel/cli.js bench",
-    "test": "node ./cabuildtools/tests/async-transform.test.js && node ./cabuildtools/tests/loader-ast.test.js",
-    "deps": "node ./cabuildtools/deps.js check",
-    "deps:update": "node ./cabuildtools/deps.js update"
-  }
+	"name": "ca",
+	"version": "1.2.21",
+	"private": true,
+	"workspaces": [],
+	"engines": {
+		"npm": ">=7.0.0"
+	},
+	"scripts": {
+		"build": "node ../tools/main.mjs buildAar",
+		"postinstall": "node scripts/check-legacy.mjs && node scripts/link-extensions.mjs",
+		"help": "node ../tools/main.mjs help",
+		"pack": "node ../tools/cli/libtool.mjs pack",
+		"unpack": "node ../tools/cli/libtool.mjs unpack",
+		"info": "node ../tools/cli/libtool.mjs info",
+		"caaccel": "node ../tools/main.mjs caaccel",
+		"test": "node ../tools/tests/async-transform.test.mjs && node ../tools/tests/loader-ast.test.mjs && node ../tools/tests/postprocess.test.mjs && node ../tools/tests/lazy-integrity.test.mjs",
+		"device:test": "node scripts/device-lazy-test.mjs",
+		"device:suite": "node scripts/device-lazy-suite.mjs",
+		"device:probe": "node scripts/device-lazy-probe.mjs",
+		"update": "node ../tools/cli/deps.mjs check",
+		"upgrade": "node ../tools/cli/deps.mjs update",
+		"publishRelease": "node ../tools/main.mjs publishRelease",
+		"publishSnapshot": "node ../tools/main.mjs publishSnapshot",
+		"publishHotfix": "node ../tools/main.mjs publishHotfix",
+		"publishCLib": "node ../tools/main.mjs publishCLib",
+		"kotlin:js": "node ./scripts/build-kotlin-js.mjs",
+		"pretest": "node ./scripts/build-kotlin-js.mjs",
+		"extensions:link": "node scripts/link-extensions.mjs",
+		"analyze:modules": "node scripts/analyze-modules.mjs",
+		"buildJs": "node ../tools/main.mjs buildJs",
+		"buildApp": "node ../tools/main.mjs buildRelease",
+		"buildDebug": "node ../tools/main.mjs shellBuildDebug",
+		"snapshot": "node ../tools/main.mjs buildSnapshot"
+	}
 }

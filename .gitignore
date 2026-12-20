@@ -1,42 +1,9 @@
-# ./ca 目录
-/ca/build/
-/ca/compact_log.txt
-/ca/node_modules/
-/ca/update.json
-/ca/sign_apk.ps1
-
-# 构建配置里只有这几份含密码、密钥路径或服务器信息，其余入库
-/ca/config/sign.local.toml
-/ca/config/sign.toml
-/ca/config/publish.toml
+# ./tools 目录
+/tools/node_modules/
 
 # ./ca-web 目录
 /ca-web/node_modules/
 /ca-web/dist/
-
-# ca/cabuildtools 的依赖目录（构建工具现在在 ca/ 子树里）
-/ca/cabuildtools/node_modules/
-
-# ./cadroid 目录 (Android项目)
-/cadroid/.gradle/
-/cadroid/.idea/
-/cadroid/app/build/
-/cadroid/app/signatures/
-/cadroid/build/
-/cadroid/*.log
-/cadroid/local.properties
-/cadroid/cadroid.iml
-/cadroid/project_*.bat
-/cadroid/app/src/main/assets/script.js
-
-# CHelper 内核资源：.so 和 cpack 不入库，构建时缺失会直接报错
-/cadroid/app/src/main/jniLibs/
-/cadroid/app/src/main/assets/cpack/
-/cadroid/app/src/main/assets/old2new/
-/cadroid/app/src/main/assets/rawtext/
-
-# 忽略./tool 目录
-/tool
 
 # 通用忽略规则
 *.apk
@@ -46,3 +13,39 @@
 *.log
 .DS_Store
 Thumbs.db
+
+# ===== cadroid / Android 项目 =====
+build/
+captures/
+.gradle/
+.kotlin/
+*.apk
+*.ap_
+*.aab
+*.class
+*.dex
+*.hprof
+
+# ===== IDE 和本机配置 =====
+.idea/
+*.iml
+local.properties
+
+# ===== 签名相关 =====
+*.keystore
+*.jks
+*.signature
+*.password
+*.p12
+*.pk8
+*.x509.pem
+
+# ===== 项目特有的敏感文件 =====
+/export.bat
+
+# ===== 日志 / 系统 / 编辑器 =====
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+

@@ -1,165 +1,88 @@
-# 命令助手_reforged
+# 命令助手（CA-Reforged）
 
-命令助手是一款用于辅助玩家输入 Minecraft（基岩版）命令的工具，基于 Rhino（Android）引擎的脚本。该项目包含三个主要部分：命令助手核心代码、命令助手 Android 应用以及命令助手构建工具。
+命令助手是一款用于辅助玩家输入 Minecraft（基岩版）命令的工具。本仓库把命令助手核心、Android 应用、PEWS 协议库和 Web 工具集中放在一个仓库中维护。
 
-## 项目状态
+## 项目来源与署名
 
-**更新说明**：虽然原项目目前暂停更新，但作者[ProjectXero](https://github.com/XeroAlpha)并**未宣布完全停止维护**。我们期待作者未来可能的更新，并鼓励社区参与，以确保项目的持续运行和改进。
-**关于本项目**：为了方便整理，将原本的3个项目合为一个文件方便管理
+- **原始命令助手**：由 [ProjectXero（XeroAlpha）](https://github.com/XeroAlpha) 开发
+  - 命令助手核心：[XeroAlpha/ca](https://github.com/XeroAlpha/ca)，对应 `ca/`
+  - 命令助手 Android：[XeroAlpha/cadroid](https://github.com/XeroAlpha/cadroid)，对应仓库根 Android 工程
+  - 构建工具：[XeroAlpha/cabuildtools](https://github.com/XeroAlpha/cabuildtools)，早期对应 `ca/cabuildtools/`，当前构建工具位于 `ca/tools/`
+- **CA_Reforged 原始整理**：由 [南鸢晨星 / 胡桃（huangyxHUTAO）](https://github.com/huangyxHUTAO) 将上述项目合并到 [huangyxHUTAO/CA_reforged](https://github.com/huangyxHUTAO/CA_reforged) 维护
+- **当前 fork**：[codesenlin/CA_Reforged](https://github.com/codesenlin/CA_Reforged)，以 cadroid 为仓库根，同步更新了 `ca/`、Android 应用并迁入 `pewsserver/`
 
-## 原项目
-### 命令助手
-- **链接**: [命令助手核心代码](https://github.com/XeroAlpha/ca)
-- **描述**: 提供命令的智能补全与纠错，支持命令在线帮助，已汉化的 ID 表，一键粘贴命令等功能。
-- **项目对应**：对应本项目的`ca/`
+本项目基于 GPL-3.0 许可证；再次感谢原作者 ProjectXero 提供的开源工具链与数据支持。
 
-### 命令助手Android
-- **链接**: [命令助手Android](https://github.com/XeroAlpha/cadroid)
-- **描述**: 命令助手的 Android 应用版本，增加了一键粘贴、适配器、从文件管理器加载命令库等功能。
-- **项目对应**：对应本项目的`cadroid/`
+## 项目结构
 
-### 命令助手构建工具
-- **链接**: [命令助手构建工具](https://github.com/XeroAlpha/cabuildtools)
-- **描述**: 支持自动化构建命令助手、命令助手Android与命令助手拓展包源。
-- **项目对应**：对应本项目的`ca/cabuildtools/`
+本仓库以 **cadroid Android 工程为项目根**，其他项目作为同级子目录：
+
+| 目录 | 内容 |
+| --- | --- |
+| `app/`、根 Gradle 文件 | 命令助手 Android 应用：Gradle/Kotlin 工程、Kotlin/JS 运行壳与 CHelper AAR 集成 |
+| `tools/` | cabuildtools：CA/Android 构建工具（Node.js），同时保留 bundletool / quickjs 设备测试辅助 |
+| `ca/` | 命令助手核心：Kotlin/JS 业务逻辑、Gradle AAR、CHelper 内核与扩展 |
+| `pewsserver/` | PEWSServer：Minecraft WebSocket 协议库与事件/命令模型（Kotlin/JVM，单模块 + demo） |
+| `ca-web/` | 命令助手 Web 页面与调试工具 |
+| `docs/` | Android 应用与项目文档 |
+
+各子目录保留原有独立仓库的 README 与构建说明，详细参数以子目录文档为准。
+
+## 构建环境
+
+- JDK 17 及以上（PEWSServer demo / CA AAR 构建使用 JDK 17+）
+- Android SDK（`ANDROID_HOME`，含 NDK 30 用于 CHelper）
+- Node.js 18+（CA 构建工具与 Kotlin/JS 构建）
+- 使用各子仓库自带的 Gradle wrapper。
+
+## 构建入口
+
+### CA 核心
+
+```bash
+cd tools
+npm install
+
+cd ../ca
+npm test
+npm run build        # 生成 ca/build/outputs/aar/ca.aar
+npm run buildJs      # 生成同步给 cadroid 的 JS 资源（可选）
+# 或直接在仓库根：node tools/main.mjs help
+```
+
+CA 的 Node 构建工具（原 cabuildtools）位于仓库根的 `tools/`，旧的 `ca/cabuildtools` 与全局 `cabuild` 命令不再使用。
+
+### Android 应用（仓库根）
+
+```bash
+./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
+./gradlew buildApks  # 从 AAB 生成 build/dist/命令助手.apks
+```
+
+CA AAR 可选放到 `app/libs/ca.aar`，或在构建时用 `-Pca.aar=<path>` 指定。
+PEWS-Server 的 thin jar 默认从 `pewsserver/PEWSServer/build/libs/pewsserver-extended-thin.jar` 发现，也可用 `-Pca.pews.jar=<path>` 覆盖。
+
+### PEWSServer
+
+```bash
+cd pewsserver
+./gradlew build
+./gradlew dist -Ppews.target=both
+./gradlew :demo:run
+```
+
+产物位于 `pewsserver/PEWSServer/build/libs/`（`-fat` / `-thin` 后缀）。
 
 ## 致谢与第三方资源
 
-- **命令补全与 ID 翻译数据**  
-  - ProjectXero
-    - 主要来源 [XeroAlpha/caidlist](https://github.com/XeroAlpha/caidlist)，遵循 MIT 许可证。  
-    再次感谢原作者 [ProjectXero](https://github.com/XeroAlpha) 提供的开源工具链与数据支持！
-  
-  - CHelper
-    - 0.3.0 起集成了 [CHelper-Core](https://github.com/Yancey2023/CHelper-Core) 的命令解析内核（在 设置 → 智能补全 → 命令引擎 中启用），提供更严格的语法检查与错误定位；命令库资源（cpack）同样来自该项目。
-    - 早期版本还参考过其**补全机制**与**方块状态**等复杂 ID 数据。如果你觉得 *命令助手 Reforged* 不好用，欢迎试试 CHelper 本体。
+- **ProjectXero（XeroAlpha）**：原始命令助手（ca / cadroid / cabuildtools）及 [XeroAlpha/caidlist](https://github.com/XeroAlpha/caidlist)（MIT 许可证）的作者，再次感谢其开源工具链与数据支持。
+- **命令补全与 ID 翻译数据**
+  - ProjectXero：主要来源 [XeroAlpha/caidlist](https://github.com/XeroAlpha/caidlist)，遵循 MIT 许可证。
+  - CHelper：0.3.0 起集成 [CHelper-Core](https://github.com/Yancey2023/CHelper-Core) 的命令解析内核与 cpack 资源；早期版本参考过其补全机制与方块状态数据。
+- **动画、粒子、声音 ID 及中文译名**：由南鸢晨星独立翻译，原始英文条目取自[中文 Minecraft Wiki](https://zh.minecraft.wiki)，遵循 CC BY-NC-SA 3.0。
+- **悬浮窗与系统设置权限兼容**：集成 [czy1121/settingscompat](https://github.com/czy1121/settingscompat)（Apache-2.0）。
 
-- **动画、粒子、声音 ID 及中文译名**  
-  由 **南鸢晨星** 独立翻译；原始英文条目取自 [中文 Minecraft Wiki](https://zh.minecraft.wiki) ，遵循 CC BY-NC-SA 3.0。
+## 许可证
 
-- **悬浮窗与系统设置权限兼容**  
-  集成 [czy1121/settingscompat](https://github.com/czy1121/settingscompat)（Apache-2.0 许可证）。
-  
-## 安装与使用
-
-> 适用于 **Windows / macOS / Linux**，以下步骤均已在 **JDK 11** 与 **Node.js 16** 环境的**Windows 10/11**验证通过。
----
-### 1️⃣ 环境准备
-
-| 依赖      | 推荐版本 | 下载地址 |
-|-----------|----------|----------|
-| JDK       | 11.x     | [Oracle](https://www.oracle.com/java/technologies/javase/jdk11-archive-downloads.html) / [OpenJDK](https://adoptopenjdk.net/) |
-| Node.js   | 16.x LTS | [Nodejs 官网](https://nodejs.org/dist/latest-v16.x/) |
-
-> ⚠️ 请务必使用 **Node 16.x**。更高或更低版本可能导致依赖安装失败。
-
----
-
-### 2️⃣ 安装 CA 构建工具链
-
-#### 2.1 全局安装 cabuildtools
-
-```bash
-# 构建工具在 ca/ 子树里（CA 仓库的 cabuildtools）
-npm install -g ./ca/cabuildtools
-```
-
-安装完成后，终端中即可使用 `cabuild` 命令：
-
-```bash
-cabuild 
-# 期望输出：CA Build Tools 1.1.2
-```
-
----
-
-### 3️⃣ 初始化项目
-
-将当前目录切换至项目根目录（根目录下的 `ca` 文件夹）：
-
-```bash
-cd ./ca
-```
-
----
-
-#### 3.1 配置构建环境（首次使用）
-
-`ca/config/` 里的通用配置已随仓库提供；涉及**密码**和**服务器信息**的不入库，仓库里给了模板：
-
-```bash
-cd ca/config
-cp sign.toml.example sign.toml
-cp sign.local.toml.example sign.local.toml
-```
-
-| 文件 | 用途 | 是否入库 |
-| --- | --- | --- |
-| `build.toml` | 版本号、发布日期、更新说明 | 是 |
-| `shell.toml` | Android SDK 与签名工具路径（按本机修改） | 是 |
-| `update.toml` | 更新源地址 | 是 |
-| `sign.toml` | 密钥库、公钥、热更新私钥的路径 | 否，从 `.example` 复制 |
-| `sign.local.toml` | 密钥库密码、密钥密码 | 否，从 `.example` 复制 |
-| `publish.toml` | 发布方式与 SSH 配置（仅发布时需要） | 否，从 `.example` 复制 |
-
-Release 构建还需要 `cadroid/app/signatures/` 下的密钥库和公钥文件，同样不入库。
-
----
-
-### 4️⃣ 编译 Debug 安装包 (APK)
-
-> Debug 版本包含调试信息，不进行代码混淆，适合开发和测试
-
-```bash
-cabuild shellBuildDebug
-```
-
-执行完成后，产物位于：
-
-```
-ca/build/outputs/debugApk/
-└── app-debug.apk
-```
-
----
-
-### 4.1 仅生成 JS 资源 (不打包 APK)
-
-如果你只想编译 JS 资源（用于 Android Studio 调试或热更新）：
-
-```bash
-cabuild shellPrepareDebug
-```
-
-JS 文件将输出到 `cadroid/app/src/main/assets/script.js`
-
----
-
-### 5️⃣ 编译正式安装包
-
-> 使用 `shellBuildRelease` 进行正式打包
-
-```bash
-cabuild shellBuildRelease
-```
-
-> 该步骤会基于前面的产物进一步压缩、混淆，并打包成可发布的安装包。
-
-最终产物位于：
-
-```
-ca/build/dist/
-├── 命令助手(0.0.1).apk
-```
-
-你可能需要手动签名
----
-
-### 6️⃣ 常见 FAQ
-
-| 问题 | 解决思路 |
-|------|----------|
-| cabuild 命令未找到 | 确认 `npm install -g ./ca/cabuildtools` 是否成功，再检查系统 `PATH` |
-| Node 版本报错 | 使用 `nvm`（推荐）或手动降级到 Node 16 |
-| 构建产物为空 | 删除 `ca/build` 目录后重试 |
-
+本项目遵循 GPL-3.0，详见 [LICENSE](LICENSE)。

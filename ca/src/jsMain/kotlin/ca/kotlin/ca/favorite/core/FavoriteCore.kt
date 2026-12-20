@@ -1,0 +1,813 @@
+package ca.kotlin.ca.favorite.core
+
+import ca.kotlin.core.*
+import ca.kotlin.ca.favorite.common.*
+
+// ---------------- showFavEditDialog ----------------
+
+private fun cafFavDialogChildren(e: dynamic, params: dynamic): dynamic {
+    if (cafTruthy(e.children)) {
+        val arr = e.children.filter({ c: dynamic -> cafTruthy(c.children) && params.hiddenFolder.indexOf(c) < 0 })
+        if (cafLooseEq(params.selected, e)) {
+            val add = js("({})")
+            add.key = "新增收藏夹"
+            add.newFolder = true
+            arr.push(add)
+        }
+        return arr
+    }
+    // 无 children 时原实现隐式返回 undefined。
+    return js("undefined")
+}
+
+private fun cafFavDialogConfirm(
+    o: dynamic,
+    param: dynamic,
+    key: dynamic,
+    value: dynamic,
+    popup: dynamic
+) {
+    try {
+        if (cafLooseEq(o.mode, 0) || cafLooseEq(o.mode, 1)) {
+            if (!cafTruthy(key.length())) {
+                js("Common").toast("名称不能为空")
+                return
+            }
+            if (!cafTruthy(value.length())) {
+                js("Common").toast("内容不能为空")
+                return
+            }
+            o.data.key = cafString(key.getText())
+            o.data.value = cafString(value.getText())
+        }
+        o.folder = param.selected
+        if (cafTruthy(o.callback)) o.callback()
+        popup.exit()
+    } catch (e: dynamic) {
+        js("erp")(e)
+    }
+}
+
+private fun cafShowFavEditDialog(api: dynamic, self: dynamic, o: dynamic) {
+    js("G").ui({
+        try {
+            cafFavDialogBuild(api, self, o)
+        } catch (e: dynamic) {
+            js("erp")(e)
+        }
+    })
+}
+
+private fun cafFavDialogBuild(api: dynamic, self: dynamic, o: dynamic) {
+    if (!cafTruthy(self.getChildren)) {
+        // 原实现把四个回调缓存在函数对象自身，只初始化一次。
+        self.getChildren = { e: dynamic, i: dynamic, a: dynamic, depth: dynamic, params: dynamic ->
+            cafFavDialogChildren(e, params)
+        }
+        self.vmaker = { holder: dynamic ->
+            val view = cafNewTextView()
+            view.setLayoutParams(cafNewAbsListViewParams(-1, -2))
+            js("Common").applyStyle(view, "item_default", 2)
+            view
+        }
+        self.ibinder = { holder: dynamic, e: dynamic, i: dynamic, a: dynamic, depth: dynamic ->
+            holder.self.setPadding(cafDepthDp(depth), cafDp(15), cafDp(15), cafDp(15))
+            holder.self.setText(e.key)
+        }
+        self.gbinder = {
+                holder: dynamic,
+                e: dynamic,
+                i: dynamic,
+                a: dynamic,
+                depth: dynamic,
+                isExpanded: dynamic,
+                params: dynamic ->
+            self.ibinder(holder, e, i, a, depth)
+            js("Common").applyStyle(
+                holder.self,
+                if (cafLooseEq(params.selected, e)) "item_highlight" else "item_default",
+                2
+            )
+        }
+    }
+
+    val param = js("({})")
+    param.hiddenFolder = cafOr(o.hiddenFolder, js("[]"))
+    val root = js("({})")
+    root.key = "根收藏夹"
+    root.children = api.fav
+    root.root = true
+    val adpt = js("ExpandableListAdapter").control(
+        cafNewExpandableListAdapter(
+            cafArray1(root),
+            self.getChildren,
+            self.vmaker,
+            self.ibinder,
+            self.vmaker,
+            self.gbinder,
+            param
+        )
+    )
+
+    val layout = cafNewLinearLayout()
+    layout.setLayoutParams(cafNewFrameLayoutParams(-1, -2))
+    layout.setOrientation(js("G.LinearLayout.VERTICAL"))
+    js("Common").applyStyle(layout, "message_bg")
+
+    val linear = cafNewLinearLayout()
+    linear.setLayoutParams(cafNewAbsListViewParams(-1, -2))
+    linear.setOrientation(js("G.LinearLayout.VERTICAL"))
+    linear.setPadding(cafDp(15), cafDp(5), cafDp(15), cafDp(5))
+
+    val title = cafNewTextView()
+    title.setText("添加收藏")
+    title.setLayoutParams(cafNewAbsListViewParams(-1, -2))
+    title.setPadding(cafDp(15), cafDp(15), cafDp(15), cafDp(15))
+    title.setFocusable(true)
+    js("Common").applyStyle(title, "textview_default", 4)
+
+    val key = cafNewEditText()
+    key.setHint("名称")
+    key.setSingleLine(true)
+    key.setLayoutParams(cafNewLinearLayoutParams(-1, -2))
+    key.setSelection(key.length())
+    js("Common").applyStyle(key, "edittext_default", 2)
+    linear.addView(key)
+
+    val value = cafNewEditText()
+    value.setHint("内容")
+    value.setSingleLine(true)
+    value.setSelection(value.length())
+    js("Common").applyStyle(value, "edittext_default", 2)
+    linear.addView(value)
+
+    val folder = cafNewListView()
+    folder.addHeaderView(title)
+    folder.addHeaderView(linear)
+    val bindOpts = js("({})")
+    bindOpts.onItemClick = { e: dynamic, pos: dynamic, parent: dynamic, view: dynamic, adpt: dynamic ->
+        val inputOpts = js("({})")
+        inputOpts.title = "新建收藏夹"
+        inputOpts.callback = { s: dynamic ->
+            if (!cafTruthy(s)) {
+                js("Common").toast("收藏夹名称不能为空")
+            } else {
+                val t = api.getFavoriteDir(s, adpt.getItem(adpt.getParent(pos)).children)
+                if (param.hiddenFolder.indexOf(t) < 0) {
+                    param.selected = t
+                }
+                js("Common").toast("收藏夹已创建")
+                adpt.update(adpt.getParent(pos))
+            }
+        }
+        inputOpts.singleLine = true
+        js("Common").showInputDialog(inputOpts)
+    }
+    bindOpts.onGroupClick = { e: dynamic, pos: dynamic, parent: dynamic, view: dynamic, adpt: dynamic ->
+        if (!cafLooseEq(param.selected, e)) {
+            param.selected = e
+            adpt.expand(pos)
+        }
+        parent.smoothScrollToPositionFromTop(pos + parent.getHeaderViewsCount(), 0, 100)
+        adpt.updateAll()
+    }
+    adpt.bindListView(folder, bindOpts)
+    folder.setLayoutParams(cafNewWeightedLayoutParams(-1, 0, 1))
+    layout.addView(folder)
+
+    // popup 在 exit 监听器之后才赋值；监听器只在点击时读取，因此用可变局部保留原结构。
+    var popup: dynamic = js("undefined")
+    val exit = cafNewTextView()
+    exit.setLayoutParams(cafNewLinearLayoutParams(-1, -2))
+    exit.setText("确定")
+    exit.setGravity(js("G.Gravity.CENTER"))
+    exit.setPadding(cafDp(10), cafDp(20), cafDp(10), cafDp(20))
+    js("Common").applyStyle(exit, "button_critical", 3)
+    exit.setOnClickListener(cafNewClickListener({ v: dynamic ->
+        cafFavDialogConfirm(o, param, key, value, popup)
+    }))
+    layout.addView(exit)
+
+    param.selected = if (cafTruthy(o.folder)) o.folder else adpt.getItem(0)
+    adpt.revealNode(param.selected)
+    adpt.updateAll()
+    if (cafTruthy(o.data)) {
+        key.setText(cafOr(o.data.key, ""))
+        value.setText(cafOr(o.data.value, ""))
+    }
+    if (cafLooseEq(o.mode, 0)) {
+        title.setText(cafOr(o.title, "添加收藏"))
+    } else if (cafLooseEq(o.mode, 1)) {
+        title.setText(cafOr(o.title, "编辑收藏"))
+        adpt.setArray(js("[]"))
+    } else if (cafLooseEq(o.mode, 2)) {
+        title.setText(cafOr(o.title, "移动收藏"))
+        folder.removeHeaderView(linear)
+    }
+
+    popup = js("PopupPage").showDialog("ca.FavEditDialog", layout, -1, -2)
+    if (cafTruthy(o.onDismiss)) popup.on("exit", o.onDismiss)
+}
+
+// ---------------- showAssist / hideAssist ----------------
+
+private fun cafAssistPostHelp(self: dynamic, type: dynamic, text: dynamic) {
+    if (cafLooseEq(type, self.htype) && cafLooseEq(text, self.htext)) return
+    self.htype = type
+    self.htext = text
+    self.hUpdate = true
+    self.hCheck()
+}
+
+private fun cafAssistCheck(api: dynamic, self: dynamic) {
+    js("G").ui({
+        cafAssistCheckUi(api, self)
+    })
+}
+
+private fun cafAssistCheckUi(api: dynamic, self: dynamic) {
+    try {
+        if (!cafTruthy(self.hUpdate)) return
+        if (cafTruthy(api.settings.splitScreenMode) || self.tx < 0) self.hLoad()
+    } catch (e: dynamic) {
+        js("erp")(e)
+    }
+}
+
+private fun cafAssistLoad(self: dynamic) {
+    if (!cafTruthy(self.wvAvailable)) {
+        self.hUpdate = false
+        return
+    }
+    self.help.getSettings().setCacheMode(
+        if (cafTruthy(js("Updater").isConnected())) {
+            js("android.webkit.WebSettings.LOAD_DEFAULT")
+        } else {
+            js("android.webkit.WebSettings.LOAD_CACHE_ELSE_NETWORK")
+        }
+    )
+    if (cafLooseEq(self.htype, 0)) {
+        self.help.loadUrl(self.htext)
+    } else if (cafLooseEq(self.htype, 1)) {
+        self.help.loadData(self.htext, "text/html; charset=UTF-8", null)
+    } else {
+        self.help.loadUrl("about:blank")
+    }
+    self.hUpdate = false
+}
+
+private fun cafAssistLayoutChange(
+    api: dynamic,
+    self: dynamic,
+    l: dynamic,
+    t: dynamic,
+    r: dynamic,
+    b: dynamic,
+    ol: dynamic,
+    ot: dynamic,
+    oldRight: dynamic,
+    ob: dynamic
+) {
+    try {
+        if (cafLooseEq(r - l, oldRight - ol)) return
+        self.screenWidth = r - l
+        if (cafTruthy(api.settings.splitScreenMode)) {
+            self.linear.setLayoutParams(cafNewFrameLayoutParams(self.screenWidth, -1))
+            self.con.setLayoutParams(cafNewLinearLayoutParams(cafMul(self.screenWidth, 0.5), -1))
+            self.help.setLayoutParams(cafNewLinearLayoutParams(cafMul(self.screenWidth, 0.5), -1))
+        } else {
+            self.linear.setLayoutParams(cafNewFrameLayoutParams(cafMul(self.screenWidth, 2), -1))
+            self.con.setLayoutParams(cafNewLinearLayoutParams(self.screenWidth, -1))
+            self.help.setLayoutParams(cafNewLinearLayoutParams(self.screenWidth, -1))
+        }
+        if (self.tx < 0) {
+            self.tx = cafNeg(self.screenWidth)
+            self.linear.setTranslationX(self.tx)
+        }
+    } catch (e: dynamic) {
+        js("erp")(e)
+    }
+}
+
+private fun cafAssistTouch(
+    api: dynamic,
+    self: dynamic,
+    touchSlop: dynamic,
+    switchSlop: dynamic,
+    v: dynamic,
+    e: dynamic
+): dynamic {
+    try {
+        val action = e.getAction()
+        if (cafLooseEq(action, e.ACTION_MOVE)) {
+            var f = true
+            val t = self.x
+            self.x = e.getRawX()
+            // 网页情况下检查网页是否滑到最左侧
+            if (cafLooseEq(self.lx, cafNeg(self.screenWidth)) &&
+                cafTruthy(self.wvAvailable) && !cafLooseEq(self.help.getScrollX(), 0)
+            ) {
+                return false
+            }
+            if (cafTruthy(self.vscr) &&
+                cafAbs(e.getRawX() - self.sx) - cafAbs(e.getRawY() - self.sy) < touchSlop
+            ) {
+                return false
+            }
+            self.vscr = false
+            self.stead = false
+            self.tx += (e.getRawX() - t)
+            if (self.tx > 0) {
+                self.tx = 0
+            } else if (self.tx < cafNeg(self.screenWidth)) {
+                self.tx = cafNeg(self.screenWidth)
+            } else {
+                f = false
+            }
+            self.linear.setTranslationX(self.tx)
+            if (f) return false
+            if (cafTruthy(self.cancelled)) return true
+            if (cafTruthy(self.hPaused)) {
+                self.hPaused = false
+                if (cafTruthy(self.wvAvailable)) self.help.onResume()
+            }
+            self.hCheck() // 检测是否需要加载网页
+            e.setAction(e.ACTION_CANCEL)
+            self.cancelled = true
+            return false
+        } else if (cafLooseEq(action, e.ACTION_DOWN)) {
+            val rawX = e.getRawX()
+            self.x = rawX
+            self.sx = rawX
+            self.sy = e.getRawY()
+            self.lx = self.tx
+            self.vscr = true
+            self.cancelled = false
+            return false
+        } else if (cafLooseEq(action, e.ACTION_CANCEL) || cafLooseEq(action, e.ACTION_UP)) {
+            if (cafTruthy(self.vscr)) return false
+            val t = self.tx
+            self.tx = if (cafAbs(t - self.lx) < switchSlop) {
+                self.lx
+            } else if (t < self.lx) {
+                cafNeg(self.screenWidth)
+            } else {
+                0
+            }
+            self.linear.setTranslationX(self.tx)
+            if (!cafTruthy(api.settings.noAnimation)) {
+                val animation = cafNewTranslateAnimation(
+                    js("G.Animation.ABSOLUTE"), t - self.tx,
+                    js("G.Animation.ABSOLUTE"), 0,
+                    js("G.Animation.RELATIVE_TO_SELF"), 0,
+                    js("G.Animation.RELATIVE_TO_SELF"), 0
+                )
+                animation.setInterpolator(cafNewDecelerateInterpolator(1.0))
+                animation.setDuration(200)
+                self.linear.startAnimation(animation)
+            }
+            if (!cafTruthy(self.hPaused) && cafLooseEq(self.tx, 0)) {
+                if (cafTruthy(self.wvAvailable)) self.help.onPause()
+                self.hPaused = true
+            }
+            if (cafTruthy(self.cancelled)) return true
+        }
+        return false
+    } catch (err: dynamic) {
+        js("erp")(err)
+        return true
+    }
+}
+
+private fun cafAssistBuild(api: dynamic, self: dynamic) {
+    self.htype = -1
+    self.htext = ""
+    self.keep = true
+    self.hUpdate = false
+    self.hPaused = false
+    self.postHelp = cafVoid2Js { type: dynamic, text: dynamic ->
+        cafAssistPostHelp(self, type, text)
+    }
+    self.hCheck = cafVoid0Js { cafAssistCheck(api, self) }
+    self.hLoad = cafVoid0Js { cafAssistLoad(self) }
+    self.initContent = cafVoid1Js { v: dynamic ->
+        if (!cafTruthy(api.settings.splitScreenMode)) {
+            v.setOnTouchListener(self.scroller)
+        }
+    }
+
+    self.linear = cafNewLinearLayout()
+    self.linear.setOrientation(js("G.LinearLayout.HORIZONTAL"))
+    self.con = cafNewFrameLayout()
+    self.linear.addView(self.con)
+    // 第二个参数是历史遗留的 oldWebView，此时 self.help 尚未赋值（原实现即如此）。
+    self.help = js("Common").createWebView(
+        { wv: dynamic -> self.wvAvailable = true },
+        self.help
+    )
+    self.linear.addView(self.help)
+    val listener = cafNewLayoutChangeListener({
+            v: dynamic,
+            l: dynamic,
+            t: dynamic,
+            r: dynamic,
+            b: dynamic,
+            ol: dynamic,
+            ot: dynamic,
+            oldRight: dynamic,
+            ob: dynamic ->
+        cafAssistLayoutChange(api, self, l, t, r, b, ol, ot, oldRight, ob)
+    })
+    self.layoutListener = listener
+    api.con.addOnLayoutChangeListener(listener)
+
+    if (!cafTruthy(api.settings.splitScreenMode)) {
+        val touchSlop = js("G.ViewConfiguration").get(js("ctx")).getScaledTouchSlop()
+        val switchSlop = cafDp(80)
+        self.scroller = cafNewTouchListener({ v: dynamic, e: dynamic ->
+            cafAssistTouch(api, self, touchSlop, switchSlop, v, e)
+        })
+        self.help.setOnTouchListener(self.scroller)
+    }
+
+    js("PWM").registerResetFlag(api, "assist")
+    js("PWM").registerResetFlag(self, "con")
+    js("PWM").on("reset", {
+        js("Common").destroyWebView(self.help)
+        self.help = null
+    })
+}
+
+private fun cafShowAssist(api: dynamic, self: dynamic) {
+    js("G").ui({
+        try {
+            cafShowAssistImpl(api, self)
+        } catch (e: dynamic) {
+            js("erp")(e)
+        }
+    })
+}
+
+private fun cafShowAssistImpl(api: dynamic, self: dynamic) {
+    if (cafTruthy(api.assist)) return
+    if (!cafTruthy(self.con)) cafAssistBuild(api, self)
+    self.lx = 0
+    self.tx = 0
+    self.linear.setTranslationX(0)
+    api.assist = self.linear
+    api.con.addView(api.assist)
+    self.layoutListener.onLayoutChange(
+        api.con, 0, 0,
+        api.con.getMeasuredWidth(), api.con.getMeasuredHeight(),
+        0, 0, 0, 0
+    )
+}
+
+private fun cafHideAssist(api: dynamic) {
+    js("G").ui({
+        try {
+            cafHideAssistImpl(api)
+        } catch (e: dynamic) {
+            js("erp")(e)
+        }
+    })
+}
+
+private fun cafHideAssistImpl(api: dynamic) {
+    if (!cafTruthy(api.assist)) return
+    api.showAssist.postHelp(-1)
+    api.showAssist.hLoad()
+    api.con.removeView(api.assist)
+    api.Assist.hide()
+    api.IntelliSense.hide()
+    api.assist = null
+}
+
+// ---------------- showHistoryEdit ----------------
+
+
+
+
+
+
+
+
+
+/**
+ * 原实现靠 `o.callback()` 以 o 为 this 调用，再把 this.folder 当目标文件夹；
+ * 这里用 cafThisJs 保留真实 this。
+ */
+private fun cafHistoryAddFavoriteCallback(api: dynamic, self: dynamic, thisObj: dynamic) {
+    val z = thisObj.folder.children
+    var c = 0
+    var i = 0
+    while (i < cafLength(self.selection)) {
+        if (cafTruthy(self.selection[i])) {
+            c++
+            val entry = js("({})")
+            entry.key = "历史记录($c)"
+            entry.value = api.his[i]
+            api.addFavorite(entry, z)
+        }
+        i++
+    }
+    js("Common").toast(c.toString() + "条命令已收藏")
+}
+
+private fun cafHistoryAddFavorite(api: dynamic, self: dynamic) {
+    val opts = js("({})")
+    opts.title = "选择收藏夹"
+    opts.mode = 2
+    opts.callback = cafThisJs { thisObj: dynamic ->
+        cafHistoryAddFavoriteCallback(api, self, thisObj)
+    }
+    opts.onDismiss = {
+        if (cafTruthy(api.history)) api.showHistory()
+    }
+    api.showFavEditDialog(opts)
+}
+
+private fun cafHistoryCopy(api: dynamic, self: dynamic) {
+    val z = js("[]")
+    var i = 0
+    while (i < cafLength(self.selection)) {
+        if (cafTruthy(self.selection[i])) z.push(api.his[i])
+        i++
+    }
+    js("Common").setClipboardText(z.join("\n"))
+    js("Common").toast(cafLength(z).toString() + "条命令已复制")
+}
+
+private fun cafHistoryImportUri(api: dynamic, self: dynamic, uri: dynamic) {
+    try {
+        val content = js("ExternalStorage").readFileContent(uri, "UTF-8", "[]")
+        val r = cafJsonParse(content)
+        if (!cafTruthy(cafIsArray(r))) cafThrow("不正确的收藏夹格式")
+        r.forEach({ e0: dynamic ->
+            val e = cafString(e0)
+            if (cafLength(e) > 0) api.addHistory(e)
+        })
+        self.refresh()
+        js("Common").toast("历史已成功导入")
+    } catch (e: dynamic) {
+        js("erp")(e, true)
+        js("Common").toast("历史导入失败\n$e")
+    }
+}
+
+private fun cafHistoryImport(api: dynamic, self: dynamic) {
+    val opts = js("({})")
+    opts.mimeType = "application/json"
+    opts.uri = { uri: dynamic -> cafHistoryImportUri(api, self, uri) }
+    js("ExternalStorage").showImportActions(opts)
+}
+
+private fun cafHistoryExport(api: dynamic, self: dynamic) {
+    val z = js("[]")
+    var i = 0
+    while (i < cafLength(self.selection)) {
+        if (cafTruthy(self.selection[i])) z.push(api.his[i])
+        i++
+    }
+    val opts = js("({})")
+    opts.mimeType = "application/json"
+    opts.hint = "历史.json"
+    opts.export = { uri: dynamic ->
+        js("ExternalStorage").writeFileContent(uri, cafJsonStringify(z))
+    }
+    js("ExternalStorage").showExportActions(opts)
+}
+
+private fun cafHistoryDelete(api: dynamic, self: dynamic) {
+    var c = 0
+    var i = cafLength(self.selection) - 1
+    while (i >= 0) {
+        if (cafTruthy(self.selection[i])) {
+            api.his.splice(i, 1)
+            c++
+        }
+        i--
+    }
+    js("Common").toast(c.toString() + "条命令已删除")
+    self.refresh()
+}
+
+private fun cafHistoryEditActions(api: dynamic, self: dynamic): dynamic {
+    val actions = js("[]")
+    val selectAll: dynamic = { cafSelectionSelectAll(self) }
+    val invert: dynamic = { cafSelectionInvert(self) }
+    val clear: dynamic = { cafSelectionClear(self) }
+    val addFavorite: dynamic = { cafHistoryAddFavorite(api, self) }
+    val copy: dynamic = { cafHistoryCopy(api, self) }
+    val importAction: dynamic = { cafHistoryImport(api, self) }
+    val export: dynamic = { cafHistoryExport(api, self) }
+    val delete: dynamic = { cafHistoryDelete(api, self) }
+    cafPushAction(actions, 0, "全选", selectAll)
+    cafPushAction(actions, 2, "反选", invert)
+    cafPushAction(actions, 2, "清除选择", clear)
+    cafPushAction(actions, 2, "添加收藏", addFavorite)
+    cafPushAction(actions, 2, "复制", copy)
+    cafPushAction(actions, 0, "导入", importAction)
+    cafPushAction(actions, 2, "导出", export)
+    cafPushAction(actions, 2, "删除", delete)
+    return actions
+}
+
+private fun cafHistoryEditMaker(self: dynamic, holder: dynamic): dynamic {
+    val layout = cafNewLinearLayout()
+    val check = cafNewCheckBox()
+    val text = cafNewTextView()
+    holder.check = check
+    holder.text = text
+    layout.setGravity(js("G.Gravity.CENTER"))
+    layout.setLayoutParams(cafNewAbsListViewParams(-1, -2))
+    layout.setOrientation(js("G.LinearLayout.HORIZONTAL"))
+    check.setOnCheckedChangeListener(cafNewCheckedChangeListener({ v: dynamic, s: dynamic ->
+        try {
+            self.selection[holder.pos] = s
+            if (!cafTruthy(holder.busy)) self.refreshBar()
+        } catch (e: dynamic) {
+            js("erp")(e)
+        }
+    }))
+    check.setFocusable(false)
+    layout.addView(check)
+    text.setPadding(cafDp(5), cafDp(15), cafDp(15), cafDp(15))
+    text.setLayoutParams(cafNewWeightedLayoutParams(0, -2, 1.0))
+    text.setMaxLines(2)
+    text.setEllipsize(js("G.TextUtils.TruncateAt.END"))
+    js("Common").applyStyle(text, "textview_default", 3)
+    layout.addView(text)
+    return layout
+}
+
+private fun cafHistoryEditBinder(self: dynamic, holder: dynamic, e: dynamic, i: dynamic) {
+    holder.busy = true
+    holder.check.setChecked(cafLooseEq(self.selection[i], true))
+    holder.text.setText(e)
+    holder.busy = false
+}
+
+private fun cafHistoryEditRefresh(api: dynamic, self: dynamic, pos: dynamic) {
+    // 原实现用 new Array(n) 生成稀疏数组，未选中的槽位保持 undefined。
+    self.selection = cafNewArray(cafLength(api.his))
+    if (cafNotNull(pos)) self.selection[pos] = true
+    if (cafLength(api.his) == 0) {
+        self.adapter = null
+        self.list.setAdapter(js("EmptyAdapter"))
+    } else {
+        if (cafTruthy(self.adapter)) {
+            self.adapter.notifyChange()
+        } else {
+            val a = cafNewSimpleListAdapter(api.his, self.vmaker, self.vbinder)
+            self.list.setAdapter(a)
+            self.adapter = js("SimpleListAdapter").getController(a)
+        }
+    }
+    self.refreshBar()
+}
+
+private fun cafHistoryEditRefreshBar(self: dynamic) {
+    var c = 0
+    var i = 0
+    while (i < cafLength(self.selection)) {
+        if (cafTruthy(self.selection[i])) c++
+        i++
+    }
+    i = 0
+    while (i < cafLength(self.actions)) {
+        val e = self.actions[i]
+        if (cafLooseEq(e.type, 0)) {
+            // 总是显示
+            e.view.setVisibility(js("G.View.VISIBLE"))
+        } else if (cafLooseEq(e.type, 1)) {
+            // 仅选中 1 个时显示
+            e.view.setVisibility(if (c == 1) js("G.View.VISIBLE") else js("G.View.GONE"))
+        } else if (cafLooseEq(e.type, 2)) {
+            // 选中 1 个或多个时显示
+            e.view.setVisibility(if (c > 0) js("G.View.VISIBLE") else js("G.View.GONE"))
+        }
+        i++
+    }
+    self.title.setText("编辑 历史 （" + c + "/" + cafLength(self.selection) + "）")
+}
+
+private fun cafHistoryEditBack(self: dynamic) {
+    try {
+        self.popup.exit()
+    } catch (e: dynamic) {
+        js("erp")(e)
+    }
+}
+
+
+
+private fun cafHistoryEditBuild(api: dynamic, self: dynamic) {
+    self.adapter = null
+    self.refresh = { pos: dynamic -> cafHistoryEditRefresh(api, self, pos) }
+    self.refreshBar = { cafHistoryEditRefreshBar(self) }
+    self.actions = cafHistoryEditActions(api, self)
+    self.vmaker = { holder: dynamic -> cafHistoryEditMaker(self, holder) }
+    self.vbinder = { holder: dynamic, e: dynamic, i: dynamic ->
+        cafHistoryEditBinder(self, holder, e, i)
+    }
+
+    self.linear = cafNewLinearLayout()
+    self.linear.setOrientation(js("G.LinearLayout.VERTICAL"))
+    js("Common").applyStyle(self.linear, "container_default")
+
+    self.header = cafNewLinearLayout()
+    self.header.setOrientation(js("G.LinearLayout.HORIZONTAL"))
+    self.header.setLayoutParams(cafNewLinearLayoutParams(-1, -2))
+    js("Common").applyStyle(self.header, "bar_float")
+
+    self.back = cafNewTextView()
+    self.back.setText("< 返回")
+    self.back.setGravity(js("G.Gravity.CENTER"))
+    self.back.setPadding(cafDp(15), 0, cafDp(15), 0)
+    self.back.setLayoutParams(cafNewLinearLayoutParams(-2, -1))
+    js("Common").applyStyle(self.back, "button_highlight", 2)
+    self.back.setOnClickListener(cafNewClickListener({ v: dynamic ->
+        cafHistoryEditBack(self)
+    }))
+    self.header.addView(self.back)
+
+    self.title = cafNewTextView()
+    self.title.setPadding(0, cafDp(10), cafDp(15), cafDp(10))
+    self.title.setLayoutParams(cafNewLinearLayoutParams(-2, -2))
+    js("Common").applyStyle(self.title, "textview_default", 4)
+    self.header.addView(self.title)
+
+    self.hscr = cafNewHorizontalScrollView()
+    self.hscr.setLayoutParams(cafNewLinearLayoutParams(-1, -1))
+    self.hscr.setHorizontalScrollBarEnabled(false)
+    self.hscr.setFillViewport(true)
+
+    self.bar = cafNewLinearLayout()
+    self.bar.setOrientation(js("G.LinearLayout.HORIZONTAL"))
+    self.bar.setPadding(0, 0, cafDp(5), 0)
+    self.bar.setLayoutParams(cafNewFrameLayoutParams(-1, -1))
+    self.bar.setGravity(js("G.Gravity.RIGHT"))
+    self.actions.forEach({ o: dynamic -> cafAddActionView(self, o) })
+    self.hscr.addView(self.bar)
+    self.header.addView(self.hscr)
+    self.linear.addView(self.header)
+
+    self.list = cafNewListView()
+    self.list.setOnItemClickListener(cafNewItemClickListener({
+            parent: dynamic,
+            view: dynamic,
+            pos: dynamic,
+            id: dynamic ->
+        try {
+            if (cafTruthy(self.adapter)) self.adapter.getHolder(view).check.performClick()
+        } catch (e: dynamic) {
+            js("erp")(e)
+        }
+    }))
+    self.linear.addView(self.list)
+    if (cafLooseEq(js("G").style, "Material")) {
+        self.list.setFastScrollEnabled(true)
+        self.list.setFastScrollAlwaysVisible(false)
+    }
+
+    self.popup = cafNewPopupPage(self.linear, "ca.HistoryEdit")
+    self.popup.on("exit", {
+        if (cafTruthy(self.callback)) self.callback()
+    })
+
+    js("PWM").registerResetFlag(self, "linear")
+}
+
+private fun cafShowHistoryEdit(api: dynamic, self: dynamic, pos: dynamic, callback: dynamic) {
+    js("G").ui({
+        try {
+            if (!cafTruthy(self.linear)) cafHistoryEditBuild(api, self)
+            self.refresh(pos)
+            self.callback = callback
+            self.popup.enter()
+        } catch (e: dynamic) {
+            js("erp")(e)
+        }
+    })
+}
+
+// ---------------- showFavoriteEdit ----------------
+
+
+// ---------------- 安装（core API） ----------------
+
+fun installCaFavoriteCore(api: dynamic) {
+    api.showFavEditDialog = cafSelf1Js { self: dynamic, o: dynamic ->
+        cafShowFavEditDialog(api, self, o)
+    }
+    api.showAssist = cafSelf0Js { self: dynamic ->
+        cafShowAssist(api, self)
+    }
+    api.hideAssist = cafVoid0Js {
+        cafHideAssist(api)
+    }
+    api.showHistoryEdit = cafSelf2Js { self: dynamic, pos: dynamic, callback: dynamic ->
+        cafShowHistoryEdit(api, self, pos, callback)
+    }
+}
