@@ -22,7 +22,7 @@ enum class DimensionType(
         private val fromString: HashMap<String, DimensionType> = HashMap()
 
         init {
-            for (dimension in values()) {
+            for (dimension in entries) {
                 fromString[dimension.getName()] = dimension
             }
         }

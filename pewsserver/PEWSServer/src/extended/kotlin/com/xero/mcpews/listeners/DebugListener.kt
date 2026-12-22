@@ -31,7 +31,7 @@ open class DebugListener(
                     logger.log(
                         Level.FINE,
                         "Event from {0}: type={1}, measurements={2}, event={3}",
-                        arrayOf<Any?>(
+                        arrayOf(
                             client.toString(),
                             event.type.id,
                             event.measurements,

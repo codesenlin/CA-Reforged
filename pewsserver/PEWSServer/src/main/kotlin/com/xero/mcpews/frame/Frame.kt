@@ -26,9 +26,7 @@ open class Frame {
                 frame.header = gson.fromJson(obj.get("header").asJsonObject, Header::class.java)
                 if (frame.header == null) throw RuntimeException("Cannot find header.")
                 val purpose = frame.header!!.purpose
-                if (purpose == null) {
-                    throw RuntimeException("Unknown body: " + frame.header!!.messagePurpose)
-                }
+                    ?: throw RuntimeException("Unknown body: " + frame.header!!.messagePurpose)
                 val bodyElement = obj.get("body")
                 frame.body = when (purpose.bodyClass) {
                     ResponseBody::class.java -> ResponseBody.fromJson(bodyElement, gson)

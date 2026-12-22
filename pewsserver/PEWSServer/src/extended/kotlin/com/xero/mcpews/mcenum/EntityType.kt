@@ -94,7 +94,7 @@ enum class EntityType(
         private val fromString: HashMap<String, EntityType> = HashMap()
 
         init {
-            for (entity in values()) {
+            for (entity in entries) {
                 fromString[entity.getName()] = entity
             }
         }

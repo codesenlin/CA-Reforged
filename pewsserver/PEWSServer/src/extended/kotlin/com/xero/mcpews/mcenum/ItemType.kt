@@ -554,7 +554,7 @@ enum class ItemType(
         private val fromId: HashMap<Int, HashMap<Int, ItemType>> = HashMap()
 
         init {
-            for (item in values()) {
+            for (item in entries) {
                 var itemMap = fromName[item.getName()]
 
                 if (itemMap == null) {

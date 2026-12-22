@@ -66,7 +66,7 @@ open class CommandParser {
     }
 
     private fun parseTestForBlock(tokens: List<String>): Command? {
-        if (tokens.size < 5 || tokens.size > 6) return null
+        if (tokens.size !in 5..6) return null
         val position = parsePosition(tokens, 1) ?: return null
         val data = if (tokens.size == 6) tokens[5].toIntOrNull() ?: return null else 0
         return TestForBlockCommand.create(position, tokens[4], data)
@@ -131,7 +131,7 @@ open class CommandParser {
     }
 
     private fun parseEnchant(tokens: List<String>): Command? {
-        if (tokens.size < 3 || tokens.size > 4) return null
+        if (tokens.size !in 3..4) return null
         val target = parseTarget(tokens[1]) ?: return null
         val level = if (tokens.size == 4) tokens[3].toIntOrNull() ?: return null else -1
         val id = tokens[2].toIntOrNull()

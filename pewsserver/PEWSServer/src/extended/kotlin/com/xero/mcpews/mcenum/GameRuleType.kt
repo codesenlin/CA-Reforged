@@ -21,7 +21,7 @@ enum class GameRuleType(
         private val fromString: HashMap<String, GameRuleType> = HashMap()
 
         init {
-            for (gameRule in values()) {
+            for (gameRule in entries) {
                 fromString[gameRule.getName()] = gameRule
             }
         }

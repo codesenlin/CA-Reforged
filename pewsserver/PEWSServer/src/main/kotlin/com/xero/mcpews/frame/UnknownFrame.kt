@@ -1,11 +1,6 @@
 package com.xero.mcpews.frame
 
-class UnknownFrame(exception: Exception, json: String) : Frame() {
-    @Transient
-    val exception: Exception = exception
-
-    @Transient
-    val json: String = json
+class UnknownFrame(@Transient val exception: Exception, @Transient val json: String) : Frame() {
 
     override val purpose: Purpose?
         get() = null

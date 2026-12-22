@@ -44,7 +44,7 @@ enum class EnchantType(
         private val fromString: HashMap<String, EnchantType> = HashMap()
 
         init {
-            for (enchant in values()) {
+            for (enchant in entries) {
                 fromString[enchant.getName()] = enchant
             }
         }

@@ -22,7 +22,7 @@ enum class GameModeType(
         private val fromString: HashMap<String, GameModeType> = HashMap()
 
         init {
-            for (mode in values()) {
+            for (mode in entries) {
                 fromString[mode.getName()] = mode
             }
         }

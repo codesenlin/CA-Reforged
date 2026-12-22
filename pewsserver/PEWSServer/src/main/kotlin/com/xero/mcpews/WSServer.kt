@@ -22,8 +22,8 @@ open class WSServer(address: InetSocketAddress, factory: MCListenerFactory?) : W
     private var mOnStartListener: Runnable? = null
 
     init {
-        setConnectionLostTimeout(-1)
-        setTcpNoDelay(true)
+        connectionLostTimeout = -1
+        isTcpNoDelay = true
     }
 
     companion object {
@@ -41,9 +41,7 @@ open class WSServer(address: InetSocketAddress, factory: MCListenerFactory?) : W
 
     override fun onMessage(conn: WebSocket, message: String) {
         val client = mClientMap[conn]
-        if (client != null) {
-            client.onMessage(message)
-        }
+        client?.onMessage(message)
     }
 
     override fun onError(conn: WebSocket?, ex: Exception) {

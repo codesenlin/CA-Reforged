@@ -2,7 +2,7 @@ package com.xero.mcpews.command
 
 import java.util.ArrayList
 
-class Target protected constructor() {
+class Target private constructor() {
     private var mIsPlayerName: Boolean = false
     private var mBody: String? = null
     private val mCriteria: MutableList<Criterion> = ArrayList()
@@ -17,7 +17,7 @@ class Target protected constructor() {
 
     override fun toString(): String {
           val builder = StringBuilder(mBody ?: "")
-          if (!mIsPlayerName && mCriteria.size > 0) {
+          if (!mIsPlayerName && mCriteria.isNotEmpty()) {
               builder.append("[")
               for ((index, e) in mCriteria.withIndex()) {
                   if (index > 0) builder.append(",")

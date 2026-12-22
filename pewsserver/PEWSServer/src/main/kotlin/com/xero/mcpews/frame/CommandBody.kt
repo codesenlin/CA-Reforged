@@ -26,7 +26,7 @@ class CommandBody : Body() {
             val builder = StringBuilder()
             val name = command.type.id
             command.attachParams(builder)
-            if (builder.length > 0 && name.length > 0) {
+            if (builder.isNotEmpty() && name.isNotEmpty()) {
                 builder.insert(0, " ")
             }
             builder.insert(0, name)

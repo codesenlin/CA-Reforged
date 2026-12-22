@@ -15,9 +15,12 @@ import com.xero.mcpews.event.PlayerTravelledEvent
 import org.java_websocket.WebSocket
 import java.net.InetSocketAddress
 import java.util.Scanner
+import kotlin.system.exitProcess
 
 private lateinit var scan: Scanner
 
+// 演示程序接收任意控制台输入，仍需走兼容的字符串命令 API。
+@Suppress("DEPRECATION")
 fun main(args: Array<String>) {
     val s = WSServer(InetSocketAddress(12345), MyFactory())
     s.start()
@@ -54,7 +57,7 @@ class MyListener : MCListener, MCEventReceiver<PlayerMessageEvent>, MCResponseRe
 
     override fun onDestroy(client: MCClient) {
         println("Disconnected!")
-        System.exit(0)
+        exitProcess(0)
     }
 
     override fun onError(client: MCClient, error: MCError) {

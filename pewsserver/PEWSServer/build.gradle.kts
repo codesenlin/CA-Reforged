@@ -67,7 +67,7 @@ tasks.register<Jar>("fatLiteJar") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
-val extendedElements = configurations.create("extendedElements") {
+  val extendedElements = configurations.create("extendedElements") {
     isCanBeConsumed = true
     isCanBeResolved = false
     attributes {

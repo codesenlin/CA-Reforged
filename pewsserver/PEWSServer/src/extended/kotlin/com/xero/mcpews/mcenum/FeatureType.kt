@@ -26,7 +26,7 @@ enum class FeatureType(
         private val fromString: HashMap<String, FeatureType> = HashMap()
 
         init {
-            for (feature in values()) {
+            for (feature in entries) {
                 fromString[feature.getName()] = feature
             }
         }
