@@ -1,4 +1,5 @@
 import org.gradle.api.tasks.Delete
+import org.gradle.api.tasks.Copy
 import org.gradle.api.tasks.Exec
 import org.gradle.api.tasks.JavaExec
 
@@ -71,12 +72,25 @@ tasks.register<Delete>("clean") {
 tasks.register<Exec>("buildCa") {
     group = "build"
     description = "构建 CA：Kotlin/JS、脚本资产与 CA AAR"
+    dependsOn("resolveCaRhino")
     workingDir = rootProject.layout.projectDirectory.dir("ca").asFile
     commandLine(
         providers.gradleProperty("ca.node").orElse("node").get(),
         "../tools/main.mjs",
         "buildAar"
     )
+}
+
+val caRhinoJar by configurations.creating
+dependencies {
+    caRhinoJar(libs.rhino)
+}
+
+tasks.register<Copy>("resolveCaRhino") {
+    group = "build"
+    description = "解析 Rhino 到 Gradle 缓存，供 CA lazy chunk 打 jar 使用"
+    from(caRhinoJar)
+    into(rootProject.layout.buildDirectory.dir("ca-rhino"))
 }
 
 tasks.register<JavaExec>("buildApks") {
