@@ -1,5 +1,8 @@
 # 命令助手（CA-Reforged）
 
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
+[![License](https://img.shields.io/github/license/codesenlin/CA-Reforged?style=flat-square&label=license&color=blue)](LICENSE)
+
 命令助手是一款用于辅助玩家输入 Minecraft（基岩版）命令的工具。本仓库把命令助手核心、Android 应用、PEWS 协议库和 Web 工具集中放在一个仓库中维护。
 
 ## 项目来源与署名
