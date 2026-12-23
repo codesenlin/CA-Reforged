@@ -7,7 +7,9 @@
 /build/
 /app/build/
 /web/dist/
-build/
+/pewsserver/build/
+/pewsserver/PEWSServer/build/
+/pewsserver/demo/build/
 captures/
 .gradle/
 .kotlin/
