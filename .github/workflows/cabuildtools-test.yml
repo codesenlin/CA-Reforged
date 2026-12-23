@@ -4,14 +4,12 @@ on:
   push:
     paths:
       - "tools/**"
-      - "ca/package.json"
-      - "ca/package-lock.json"
+      - "ca/**"
       - ".github/workflows/cabuildtools-test.yml"
   pull_request:
     paths:
       - "tools/**"
-      - "ca/package.json"
-      - "ca/package-lock.json"
+      - "ca/**"
       - ".github/workflows/cabuildtools-test.yml"
   workflow_dispatch:
 
